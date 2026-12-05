@@ -83,7 +83,7 @@ export function radioGroup<Values extends string = string>() {
   }
 
   const out = {
-    ...createComponent('RadioGroup', () => ({
+    ...createComponent('RadioGroup', ({ hirarchy }) => ({
       type: ComponentType.RadioGroup,
       label: getLabel(),
       description: getDescription(),
@@ -93,8 +93,8 @@ export function radioGroup<Values extends string = string>() {
         ...functVal,
         ...(ref ? [ value(ref) ] : [])
       ]),
-      'modal:label': getLabel(),
-      'modal:description': getDescription(),
+      'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
+      'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
     })),
 
     as: (id: string) => {

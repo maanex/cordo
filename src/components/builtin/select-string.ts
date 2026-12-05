@@ -94,7 +94,7 @@ export function selectString<Values extends string = string>() {
   }
 
   const out = {
-    ...createComponent('StringSelect', () => ({
+    ...createComponent('StringSelect', ({ hirarchy }) => ({
       type: ComponentType.StringSelect,
       placeholder: getPlaceholder(),
       min_values: minValues,
@@ -105,8 +105,8 @@ export function selectString<Values extends string = string>() {
         ...(disabledVal ? [] : functVal),
         ...(ref ? [ value(ref) ] : [])
       ]),
-      'modal:label': getLabel(),
-      'modal:description': getDescription(),
+      'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
+      'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
     })),
 
     as: (id: string) => {

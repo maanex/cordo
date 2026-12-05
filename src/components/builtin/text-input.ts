@@ -61,7 +61,7 @@ export function textInput() {
   }
 
   const out = {
-    ...createComponent('TextInput', () => ({
+    ...createComponent('TextInput', ({ hirarchy }) => ({
       type: ComponentType.TextInput,
       placeholder: getPlaceholder(),
       min_length: minLength,
@@ -70,8 +70,8 @@ export function textInput() {
       style: sizeVal ?? 1,
       value: currentVal,
       custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId(ref ? [ value(ref) ] : []), // get a noop if no ref
-      'modal:label': getLabel(),
-      'modal:description': getDescription(),
+      'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
+      'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
     })),
 
     as: (id: string) => {
