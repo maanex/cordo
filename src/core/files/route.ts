@@ -77,6 +77,12 @@ type RouteRequestFromButton = {
   selected: null
 }
 
+type RouteRequestFromMenu = {
+  source: 'menu'
+  command: null
+  selected: null
+}
+
 type RouteRequestFromSelect = {
   source: 'select'
   command: null
@@ -126,7 +132,7 @@ export type RouteRequest = {
   run: (...params: Parameters<typeof run>) => Promise<boolean | null>
   /** let a different route handle this. Returns whether successful, null if not run */
   goto: (...params: Parameters<typeof goto>) => Promise<boolean | null>
-} & (RouteRequestInGuild | RouteRequestInDM) & (RouteRequestFromCommand | RouteRequestFromButton | RouteRequestFromSelect | RouteRequestFromModal)
+} & (RouteRequestInGuild | RouteRequestInDM) & (RouteRequestFromCommand | RouteRequestFromButton | RouteRequestFromMenu | RouteRequestFromSelect | RouteRequestFromModal)
 
 export type AsyncInteractionHandler = (i: RouteRequest) => RouteResponse | Promise<RouteResponse> | void | Promise<void> | boolean | Promise<boolean>
 
@@ -159,9 +165,11 @@ export function assertCordoRequest<
     ? RouteRequestFromCommand
     : Source extends 'button'
       ? RouteRequestFromButton
-      : Source extends 'select'
-        ? RouteRequestFromSelect
-        : RouteRequestFromModal
+      : Source extends 'menu'
+        ? RouteRequestFromMenu
+        : Source extends 'select'
+          ? RouteRequestFromSelect
+          : RouteRequestFromModal
 ) {
   if (assumptions.location && request.location !== assumptions.location)
     throw new RouteAssumptionFailedError(request, assumptions)

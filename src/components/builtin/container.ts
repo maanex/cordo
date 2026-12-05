@@ -2,7 +2,7 @@ import { ComponentType, createComponent, renderComponentList, type CordoComponen
 import type { CordoModifier } from '../modifier'
 
 
-export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'TextDisplay' | 'Section' | 'MediaGallery' | 'Seperator' | 'File' | 'StringSelect'> | CordoModifier
+export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'OverflowMenu' | 'TextDisplay' | 'Section' | 'MediaGallery' | 'Seperator' | 'File' | 'StringSelect'> | CordoModifier
 type AllowedComponentArray = Array<AllowedComponents | AllowedComponents[]>
 
 export function container(...components: AllowedComponentArray) {

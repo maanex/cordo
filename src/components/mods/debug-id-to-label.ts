@@ -6,7 +6,7 @@ function searchForButton(c: any): any {
   if (!c) return c
   if (Array.isArray(c)) return c.map(searchForButton)
   if (typeof c !== 'object') return c
-  if (c.type === ComponentType.Button && 'custom_id' in c) {
+  if ((c.type === ComponentType.Button || c.type === ComponentType.MenuActionItem) && 'custom_id' in c) {
     c.label = c.custom_id
     return c
   }

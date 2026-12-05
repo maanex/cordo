@@ -2,7 +2,7 @@ import { ComponentType, createComponent, renderComponent, renderComponentList, t
 
 
 type AllowedComponentsContent = CordoComponent<'TextDisplay'>
-type AllowedComponentsAccessory = CordoComponent<'Thumbnail' | 'Button'>
+type AllowedComponentsAccessory = CordoComponent<'Thumbnail' | 'Button' | 'OverflowMenu'>
 
 export function section(...components: AllowedComponentsContent[]) {
   let accessory: AllowedComponentsAccessory | undefined = undefined

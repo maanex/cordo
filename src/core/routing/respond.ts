@@ -121,9 +121,11 @@ export namespace RoutingRespond {
         : (interaction.type === InteractionType.MessageComponent)
           ? (interaction.data.component_type === ComponentType.Button)
             ? 'button'
-            : (interaction.data.component_type === ComponentType.StringSelect)
-              ? 'select'
-              : null
+            : ((interaction.data.component_type as number) === ComponentType.MenuActionItem)
+              ? 'menu'
+              : (interaction.data.component_type === ComponentType.StringSelect)
+                ? 'select'
+                : null
           : null
 
     if (!source)

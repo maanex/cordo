@@ -28,6 +28,8 @@ export const ComponentType = {
   RadioGroup: 21,
   CheckboxGroup: 22,
   Checkbox: 23,
+  OverflowMenu: 25,
+  MenuActionItem: 26,
 
   Modal: -1, // This is a special type that is not used in the API, but for Cordo's internal use
 } as const
@@ -144,7 +146,7 @@ export function renderComponentList(
     }
 
     if (parent !== 'ActionRow') {
-      if (parsed.nativeName === 'Button') {
+      if (parsed.nativeName === 'Button' || parsed.nativeName === 'OverflowMenu') {
         rowBuilder.push(item)
         if (rowBuilder.length === 5) {
           pipeline.push(readComponent(row(...rowBuilder as any)))

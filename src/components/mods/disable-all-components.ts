@@ -4,6 +4,7 @@ import { createModifier } from "../modifier"
 
 const disableableComponents = [
   ComponentType.Button,
+  ComponentType.MenuActionItem,
   ComponentType.StringSelect,
   ComponentType.UserSelect,
   ComponentType.RoleSelect,
