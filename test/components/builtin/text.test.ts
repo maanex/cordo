@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { text } from '../../../src/components'
-import { renderComponent } from '../../../src/components/component'
-import { createConfig, inContext } from '../../helpers'
+import { renderComponent, renderComponentList } from '../../../src/components/component'
+import { createConfig, inContext, renderWithWarnings } from '../../helpers'
 
 
 const content = (t: ReturnType<typeof text>) => inContext(() => renderComponent(t, null))!.content
@@ -51,5 +51,21 @@ describe('text()', () => {
     const config = createConfig({ hooks: { transformUserFacingText: (v: string) => v.toUpperCase() } })
     const out = inContext(() => renderComponent(text('a', 'b').bold(), null), { config })
     expect(out!.content).toBe('**A B**')
+  })
+
+  test('4000 characters are fine', () => {
+    expect(renderWithWarnings(text('a'.repeat(4000)))).toMatchObject({ warnings: [] })
+  })
+
+  test('longer content is cut to 4000 characters with a warning', () => {
+    const { result, warnings } = renderWithWarnings(text('a'.repeat(5000)))
+    expect(result.content).toHaveLength(4000)
+    expect(warnings).toEqual([ 'truncatedText' ])
+  })
+
+  test('adjacent texts are only merged while the result stays within 4000 characters', () => {
+    const out = inContext(() => renderComponentList([ text('a'.repeat(2000)), text('b'.repeat(1999)), text('c') ], null))
+    // 2000 + 1 + 1999 = 4000 fits, adding '\nc' would not
+    expect(out.map(c => c.content.length)).toEqual([ 4000, 1 ])
   })
 })

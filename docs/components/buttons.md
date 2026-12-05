@@ -50,7 +50,8 @@ linkButton('https://freestuffbot.xyz')
 - **URL**: Passed as the first argument: `linkButton(url)`.
 - `.label(text: string)`
 - `.emoji(emoji: string)`
-- `.disabled(disabled?: boolean)`
+
+URLs longer than 512 characters are kept as they are but warned about with `longUrl`, as Discord will reject the message.
 
 ## `skuButton()`
 

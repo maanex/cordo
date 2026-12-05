@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
 import { modal, selectString, text, textInput } from '../../../src/components'
 import { renderComponent } from '../../../src/components/component'
-import { inContext } from '../../helpers'
+import { inContext, renderWithWarnings } from '../../helpers'
 
 
-const render = (c: any) => inContext(() => renderComponent(c, null))!
+const render = (c: any): any => inContext(() => renderComponent(c, null))!
 
 describe('modal()', () => {
   test('wraps inputs into labels and keeps text as is', () => {
@@ -35,5 +35,18 @@ describe('modal()', () => {
 
   test('uses a placeholder title', () => {
     expect(render(modal()).title).toBe('Modal')
+  })
+
+  test('titles are cut to 45 characters with a warning', () => {
+    const { result, warnings } = renderWithWarnings(modal().title('t'.repeat(60)))
+    expect(result.title).toHaveLength(45)
+    expect(warnings).toEqual([ 'truncatedText' ])
+  })
+
+  test('labels are cut to 45 and descriptions to 100 characters with warnings', () => {
+    const { result, warnings } = renderWithWarnings(modal(textInput().withLabel('l'.repeat(60)).withDescription('d'.repeat(150))).title('t'))
+    expect(result.components[0].label).toHaveLength(45)
+    expect(result.components[0].description).toHaveLength(100)
+    expect(warnings).toEqual([ 'truncatedText', 'truncatedText' ])
   })
 })

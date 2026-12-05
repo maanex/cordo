@@ -13,6 +13,7 @@ import { CommandInternals } from './files/command'
 export { type DynamicTypes } from './dynamic-types'
 export { type CordoApiResponse, type HttpMethod } from './gateway'
 export { type CordoConfig, defineCordoConfig } from './files/config'
+export { type CordoLogger } from '../lib/logger'
 export { type CordoRoute, type RouteRequest, defineCordoRoute, assertCordoRequest } from './files/route'
 export { type CordoCommand, defineCordoCommand } from './files/command'
 export { type CordoErrorBoundary, defineCordoErrorBoundary } from './files/error-boundary'
@@ -23,7 +24,7 @@ export { type CordoInteraction } from './interaction'
 async function mountCordo(configOverrides?: PartialDeep<CordoConfig>) {
   const fileConfig = await ConfigInternals.readAndParseConfig()
   CordoMagic.globalConfig = configOverrides
-    ? defu(configOverrides, fileConfig) as ParsedCordoConfig
+    ? { ...defu(configOverrides, fileConfig), logger: configOverrides.logger ?? fileConfig.logger } as ParsedCordoConfig
     : fileConfig
 
   if (!CordoMagic.globalConfig.headless) {

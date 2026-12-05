@@ -1,4 +1,4 @@
-import { describe, expect, mock, spyOn, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 import { HandleErrors } from '../../src/errors/handle'
 import { CordoError } from '../../src/errors'
 import { defineCordoErrorBoundary, type CordoErrorHandler } from '../../src/core/files/error-boundary'
@@ -66,10 +66,11 @@ describe('thrownOnRoute', () => {
   })
 
   test('unhandled cordo errors are only logged', async () => {
-    const trace = spyOn(console, 'trace').mockImplementation(() => {})
-    await setup({})('shop', new CordoError('Name', 'message'))
-    expect(trace).toHaveBeenCalled()
-    trace.mockRestore()
+    const error = mock()
+    const logger = { debug: mock(), info: mock(), warn: mock(), error }
+    await setup({}, createConfig({ logger }))('shop', new CordoError('Name', 'message'))
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0][0]).toStartWith('No error handler found for Name: message')
   })
 
   test('unhandled other errors are rethrown', async () => {

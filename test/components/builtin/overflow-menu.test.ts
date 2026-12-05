@@ -3,10 +3,10 @@ import { menuItem, menuLink, overflowMenu } from '../../../src/components'
 import { renderComponent } from '../../../src/components/component'
 import { goto } from '../../../src/functions'
 import { FunctCompiler } from '../../../src/functions/compiler'
-import { createConfig, createLockfile, inContext } from '../../helpers'
+import { createConfig, createLockfile, inContext, renderWithWarnings } from '../../helpers'
 
 
-const render = (c: any, config = createConfig()) => inContext(() => renderComponent(c, null), { config })
+const render = (c: any, config = createConfig()): any => inContext(() => renderComponent(c, null), { config })
 
 describe('overflowMenu()', () => {
   test('renders labeled and unlabeled groups', () => {
@@ -99,7 +99,13 @@ describe('menuLink()', () => {
     expect(render(menuLink('https://example.com/docs'))!.label).toBe('example.com')
   })
 
-  test('truncates urls to 512 characters', () => {
-    expect(render(menuLink(`https://example.com/${'a'.repeat(600)}`))!.url).toHaveLength(512)
+  test('long urls are kept whole with a warning', () => {
+    const url = `https://example.com/${'a'.repeat(600)}`
+    expect(renderWithWarnings(menuLink(url))).toMatchObject({ result: { url }, warnings: [ 'longUrl' ] })
+  })
+
+  test('emoji and overridden custom_ids are checked like on buttons', () => {
+    expect(render(menuLink('https://x.y').emoji('<:a:1>'))!.emoji).toEqual({ id: '1', name: 'a' })
+    expect(renderWithWarnings(menuItem().advanced.overrideCustomId('i'.repeat(120)))).toMatchObject({ warnings: [ 'invalidCustomId' ] })
   })
 })

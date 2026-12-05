@@ -1,3 +1,4 @@
+import { LibLogger } from '../lib/logger'
 import type { CordoConfig } from './files/config'
 import { CordoMagic } from './magic'
 
@@ -20,7 +21,7 @@ export namespace Hooks {
 
       const contextConfig = CordoMagic.getConfig()
       if (!contextConfig) {
-        console.warn(`Calling hook '${hookName}' failed, no config provided and no config found in context.`)
+        LibLogger.warn(`Calling hook '${hookName}' failed, no config provided and no config found in context.`)
         return value as any
       }
 

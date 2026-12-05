@@ -1,4 +1,5 @@
 import defu from "defu"
+import { MaxLengthConstants } from "../lib/constants"
 import { row } from "./builtin/row"
 import { readModifier, type CordoModifier } from "./modifier"
 import type { AllowedComponents as ContainerAllowedComponents } from "./builtin/container"
@@ -45,7 +46,8 @@ export type CordoComponent<Type extends StringComponentType = StringComponentTyp
     render: (meta: {
       hirarchy: Array<StringComponentType>
       attributes: Record<string, any>
-    }) => Record<string, any> | null
+    /** may return a list of components if one cordo component has to be split into multiple discord components (e.g. a row with too many buttons) */
+    }) => Record<string, any> | Array<Record<string, any>> | null
   }
   visible: (value: boolean) => CordoComponent<Type>
   attributes: (attrs: Record<string, any>) => CordoComponent<Type>
@@ -91,12 +93,25 @@ export function isComponent(t: Record<string, any>): t is CordoComponent<StringC
   return !!t && CordoComponentSymbol in t
 }
 
+/** renders a single component. Action rows with more than 5 buttons (or a select mixed with buttons) are split into multiple rows and thus return a list */
+export function renderComponent(
+  c: CordoComponent<'ActionRow'>,
+  parent: StringComponentType | null,
+  hirarchy?: Array<StringComponentType>,
+  inheritAttributes?: Record<string, any>
+): Record<string, any> | Array<Record<string, any>> | null
+export function renderComponent(
+  c: CordoComponent<StringComponentType> | CordoComponentPayload<StringComponentType>,
+  parent: StringComponentType | null,
+  hirarchy?: Array<StringComponentType>,
+  inheritAttributes?: Record<string, any>
+): Record<string, any> | null
 export function renderComponent(
   c: CordoComponent<StringComponentType> | CordoComponentPayload<StringComponentType>,
   parent: StringComponentType | null,
   hirarchy: Array<StringComponentType> = [],
   inheritAttributes: Record<string, any> = {}
-) {
+): Record<string, any> | Array<Record<string, any>> | null {
   const extracted = CordoComponentSymbol in c ? readComponent(c) : c
   if (!extracted.visible)
     return null
@@ -185,14 +200,15 @@ export function renderComponentList(
   }
 
   let output = pipeline
-    .map(c => renderComponent(c, parent, hirarchy, inheritAttributes))
+    .flatMap(c => renderComponent(c, parent, hirarchy, inheritAttributes))
     .filter(Boolean) as Record<string | any, any>[]
 
   // join adjacent text components
   let previousTextComponent: Record<string, any> | null = null
   output = output.filter((item) => {
     if (item.type === ComponentType.TextDisplay) {
-      if (previousTextComponent) {
+      // only merge if the result stays within discord's limit
+      if (previousTextComponent && (previousTextComponent.content.length + 1 + item.content.length) <= MaxLengthConstants.TEXT_DISPLAY_CONTENT) {
         (previousTextComponent as any).content += '\n' + item.content
         return false
       } else {

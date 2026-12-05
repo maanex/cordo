@@ -7,6 +7,7 @@ import type { CordoConfig, ParsedCordoConfig } from '../src/core/files/config'
 import type { CordoInteraction } from '../src/core/interaction'
 import type { ErrorBoundaryInternals } from '../src/core/files/error-boundary'
 import { LibIds } from '../src/lib/ids'
+import { renderComponent } from '../src/components/component'
 
 
 export const noopRoute = defineCordoRoute([])
@@ -35,6 +36,7 @@ export function createConfig(overrides: PartialDeep<CordoConfig> = {}): ParsedCo
       gotoBits: 0,
       runBits: 0
     },
+    logger: console,
     omitWarnings: [ 'placeholderTextAppearance', 'customIdOverride', 'headlessCustomIdGeneration' ]
   }
   return defu(overrides, base) as ParsedCordoConfig
@@ -97,4 +99,23 @@ export function inContext<T>(fn: () => T, ctx: {
 /** the name a route got in a lockfile made by createLockfile */
 export function routeId(lockfile: LockfileInternals.ParsedLockfile, path: string) {
   return lockfile.routes.find(r => r.path === path)!.name!
+}
+
+/** runs fn and returns the keys of all cordo warnings it printed, e.g. 'truncatedText' */
+export function collectWarnings<T>(fn: () => T): { result: T, warnings: string[] } {
+  const previous = console.warn
+  const warnings: string[] = []
+  console.warn = (message: any) => {
+    warnings.push(String(message).match(/^\[cordo:(\w+)\]/)?.[1] ?? String(message))
+  }
+  try {
+    return { result: fn(), warnings }
+  } finally {
+    console.warn = previous
+  }
+}
+
+/** renders a single component inside a context, collecting warnings */
+export function renderWithWarnings(component: any, ctx: Parameters<typeof inContext>[1] = {}) {
+  return collectWarnings((): any => inContext(() => renderComponent(component, null), ctx)!)
 }

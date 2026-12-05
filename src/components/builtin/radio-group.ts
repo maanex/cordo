@@ -2,8 +2,10 @@ import { ComponentType, createComponent } from '../component'
 import { Hooks } from '../../core/hooks'
 import { value, type CordoFunct, type CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
-import { MaxLengthConstants } from '../../lib/constants'
+import { CountConstants, MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
 import { CordoMagic } from '../../core/magic'
+import { LibLogger } from '../../lib/logger'
 
 
 type RadioGroupOption<Value extends string = string> = ({
@@ -26,7 +28,7 @@ export function radioGroup<Values extends string = string>() {
   function getLabel() {
     if (!labelVal) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        console.warn('A radio group was rendered without a label provided. Cordo will use a placeholder label.')
+        LibLogger.warn('A radio group was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Pick one'
     }
     return Hooks.callHook(
@@ -47,15 +49,17 @@ export function radioGroup<Values extends string = string>() {
   }
 
   function getOptions(): RadioGroupOption[] {
-    return optionsVal.slice(0, 25).map(o => ({
+    if (optionsVal.length < CountConstants.RADIO_OPTIONS_MIN)
+      LibLimits.warn('invalidComponent', `A radio group needs at least ${CountConstants.RADIO_OPTIONS_MIN} options, this one has ${optionsVal.length}. Discord will reject it.`)
+    return LibLimits.list(optionsVal, CountConstants.RADIO_OPTIONS_MAX, 'A radio group').map(o => ({
       ...o,
-      label: Hooks.callHook('transformUserFacingText', o.label, { component: 'RadioGroup', position: 'option.label' })?.slice(0, MaxLengthConstants.SELECT_OPTION_LABEL),
+      label: LibLimits.text(Hooks.callHook('transformUserFacingText', o.label, { component: 'RadioGroup', position: 'option.label' }), MaxLengthConstants.SELECT_OPTION_LABEL, 'A radio group option label'),
       description: o.description
-        ? Hooks.callHook('transformUserFacingText', o.description, { component: 'RadioGroup', position: 'option.description' })?.slice(0, MaxLengthConstants.SELECT_OPTION_DESCRIPTION)
+        ? LibLimits.text(Hooks.callHook('transformUserFacingText', o.description, { component: 'RadioGroup', position: 'option.description' }), MaxLengthConstants.SELECT_OPTION_DESCRIPTION, 'A radio group option description')
         : undefined,
       /** If the custom_id is overriden, use the override value (or an empty custom_id) - otherwise compile the custom_ids and values into the value field */
-      value: overrideCustomIdVal
-        ? (o.value ?? FunctCompiler.toCustomId([]))
+      value: overrideCustomIdVal !== undefined
+        ? (LibLimits.text(o.value, MaxLengthConstants.SELECT_OPTION_VALUE, 'A radio group option value') ?? FunctCompiler.toCustomId([]))
         : FunctCompiler.toCustomId([
           ...(o.onSelect
             ? Array.isArray(o.onSelect)
@@ -73,9 +77,9 @@ export function radioGroup<Values extends string = string>() {
     overrideCustomId(customId: string) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride')) {
         if (functVal.length > 0)
-          console.warn('You are overriding the custom_id of a radio group that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+          LibLogger.warn('You are overriding the custom_id of a radio group that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
         if (ref)
-          console.warn('You are overriding the custom_id of a radio group that has an as() id. Your as() id will be overridden.')
+          LibLogger.warn('You are overriding the custom_id of a radio group that has an as() id. Your as() id will be overridden.')
       }
       overrideCustomIdVal = customId
       return out
@@ -89,7 +93,7 @@ export function radioGroup<Values extends string = string>() {
       description: getDescription(),
       required: requiredVal,
       options: getOptions(),
-      custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId([
+      custom_id: overrideCustomIdVal !== undefined ? FunctCompiler.checkCustomIdOverride(overrideCustomIdVal) : FunctCompiler.toCustomId([
         ...functVal,
         ...(ref ? [ value(ref) ] : [])
       ]),
@@ -98,8 +102,8 @@ export function radioGroup<Values extends string = string>() {
     })),
 
     as: (id: string) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are assigning an as() id to a radio group that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are assigning an as() id to a radio group that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },
@@ -108,8 +112,8 @@ export function radioGroup<Values extends string = string>() {
       return out
     },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are adding onSubmit handlers to a radio group that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are adding onSubmit handlers to a radio group that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

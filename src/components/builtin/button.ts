@@ -6,6 +6,8 @@ import type { CordoFunct, CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { MaxLengthConstants } from '../../lib/constants'
 import { CordoMagic } from '../../core/magic'
+import { LibLimits } from '../../lib/limits'
+import { LibLogger } from '../../lib/logger'
 
 
 export function button() {
@@ -21,22 +23,22 @@ export function button() {
       if (emojiVal)
         return ''
       if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        console.warn('A button was rendered with neither a label or an emoji provided. Cordo will use a placeholder label.')
+        LibLogger.warn('A button was rendered with neither a label or an emoji provided. Cordo will use a placeholder label.')
       return 'Click'
     }
 
-    return Hooks.callHook(
+    return LibLimits.text(Hooks.callHook(
       'transformUserFacingText',
       labelVal,
       { component: 'Button', position: 'label' }
-    )?.slice(0, MaxLengthConstants.BUTTON_LABEL)
+    ), MaxLengthConstants.BUTTON_LABEL, 'A button label')
   }
 
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with onClick handlers */
     overrideCustomId(customId: string) {
       if (functVal.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are overriding the custom_id of a button that has onClick handlers. This will prevent the onClick handlers from working.')
+        LibLogger.warn('You are overriding the custom_id of a button that has onClick handlers. This will prevent the onClick handlers from working.')
       overrideCustomIdVal = customId
       return out
     }
@@ -49,7 +51,9 @@ export function button() {
       emoji: emojiVal,
       style: styleVal,
       disabled: disabledVal,
-      custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId(disabledVal ? [] : functVal)
+      custom_id: overrideCustomIdVal !== undefined
+        ? FunctCompiler.checkCustomIdOverride(overrideCustomIdVal)
+        : FunctCompiler.toCustomId(disabledVal ? [] : functVal)
     })),
 
     label: (text: string) => {
@@ -78,8 +82,8 @@ export function button() {
       return out
     },
     onClick: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are adding onClick handlers to a button that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are adding onClick handlers to a button that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

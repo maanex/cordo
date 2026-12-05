@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { FunctCompiler } from '../../src/functions/compiler'
 import { FunctInternals, type CordoFunct } from '../../src/functions/funct'
 import { goto, run, value } from '../../src/functions'
-import { createConfig, createLockfile, inContext } from '../helpers'
+import { collectWarnings, createConfig, createLockfile, inContext } from '../helpers'
 
 
 const lockfile = createLockfile({
@@ -86,6 +86,31 @@ describe('custom id round trip', () => {
   test('ids stay within discord\'s 100 character limit for typical use', () => {
     const { id } = roundTrip([ goto('items/123456789012345678/edit'), run('items/123456789012345678', { wait: true }), value('some-value') ], 'items/123456789012345678')
     expect(id.length).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('custom id length', () => {
+  test('ids over 100 characters are replaced with a noop id instead of being cut', () => {
+    const { result, warnings } = collectWarnings(() => inContext(() => FunctCompiler.toCustomId([ goto(`items/${'x'.repeat(120)}/edit` as any) ]), { lockfile }))
+    expect(result.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
+    expect(result.length).toBeLessThanOrEqual(100)
+    expect(warnings).toEqual([ 'invalidCustomId' ])
+  })
+
+  test('ids of exactly 100 characters are kept', () => {
+    // find a param length that lands exactly on 100
+    const idFor = (n: number) => inContext(() => FunctCompiler.toCustomId([ goto(`items/${'x'.repeat(n)}/edit` as any) ]), { lockfile })
+    const base = idFor(1).length
+    const { result, warnings } = collectWarnings(() => idFor(1 + 100 - base))
+    expect(result).toHaveLength(100)
+    expect(warnings).toEqual([])
+  })
+
+  test('overridden ids: kept up to 100, cut above, replaced when empty', () => {
+    const check = (id: string) => collectWarnings(() => inContext(() => FunctCompiler.checkCustomIdOverride(id)))
+    expect(check('a'.repeat(100))).toEqual({ result: 'a'.repeat(100), warnings: [] })
+    expect(check('a'.repeat(101))).toEqual({ result: 'a'.repeat(100), warnings: [ 'invalidCustomId' ] })
+    expect(check('').result.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
   })
 })
 

@@ -5,6 +5,7 @@ import { Hooks } from '../../core/hooks'
 import type { CordoFunct, CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { CordoMagic } from '../../core/magic'
+import { LibLogger } from '../../lib/logger'
 
 
 export const MenuActionItemStyle = {
@@ -26,7 +27,7 @@ export function menuItem() {
   function getLabel() {
     if (!labelVal) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        console.warn('A menu item was rendered without a label provided. Cordo will use a placeholder label.')
+        LibLogger.warn('A menu item was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Click'
     }
 
@@ -51,7 +52,7 @@ export function menuItem() {
     /** Will override cordo's custom_id generation. Not compatible with onClick handlers */
     overrideCustomId(customId: string) {
       if (functVal.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are overriding the custom_id of a menu item that has onClick handlers. This will prevent the onClick handlers from working.')
+        LibLogger.warn('You are overriding the custom_id of a menu item that has onClick handlers. This will prevent the onClick handlers from working.')
       overrideCustomIdVal = customId
       return out
     }
@@ -65,7 +66,9 @@ export function menuItem() {
       emoji: emojiVal,
       style: styleVal,
       disabled: disabledVal,
-      custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId(disabledVal ? [] : functVal)
+      custom_id: overrideCustomIdVal !== undefined
+        ? FunctCompiler.checkCustomIdOverride(overrideCustomIdVal)
+        : FunctCompiler.toCustomId(disabledVal ? [] : functVal)
     })),
 
     label: (text: string) => {
@@ -91,8 +94,8 @@ export function menuItem() {
       return out
     },
     onClick: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are adding onClick handlers to a menu item that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are adding onClick handlers to a menu item that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

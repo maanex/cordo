@@ -3,13 +3,20 @@ import { Hooks } from '../../core/hooks'
 import { value, type CordoFunct, type CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { CordoMagic } from '../../core/magic'
+import { CountConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
+import { LibLogger } from '../../lib/logger'
+
+
+type FileType = 'image' | 'video' | 'audio' | `.${string}`
 
 
 export function fileUpload() {
   let labelVal: string | undefined = undefined
   let descriptionVal: string | undefined = undefined
   let minValues: number | undefined = undefined
-  let maxValues: number | undefined = undefined
+  let maxValues: number | 'all' | undefined = undefined
+  let fileTypesVal: FileType[] | undefined = undefined
   let requiredVal: boolean = false
   let ref: string | undefined = undefined
   const functVal: CordoFunct[] = []
@@ -18,7 +25,7 @@ export function fileUpload() {
   function getLabel() {
     if (!labelVal) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        console.warn('A file upload was rendered without a label provided. Cordo will use a placeholder label.')
+        LibLogger.warn('A file upload was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Your response'
     }
     return Hooks.callHook(
@@ -43,9 +50,9 @@ export function fileUpload() {
     overrideCustomId(customId: string) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride')) {
         if (functVal.length > 0)
-          console.warn('You are overriding the custom_id of a file upload that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+          LibLogger.warn('You are overriding the custom_id of a file upload that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
         if (ref)
-          console.warn('You are overriding the custom_id of a file upload that has an as() id. Your as() id will be overridden.')
+          LibLogger.warn('You are overriding the custom_id of a file upload that has an as() id. Your as() id will be overridden.')
       }
       overrideCustomIdVal = customId
       return out
@@ -53,24 +60,37 @@ export function fileUpload() {
   }
 
   const out = {
-    ...createComponent('FileUpload', ({ hirarchy }) => ({
-      type: ComponentType.FileUpload,
-      label: getLabel(),
-      description: getDescription(),
-      min_values: Math.max(minValues ?? 1, 0),
-      max_values: Math.min(maxValues ?? minValues ?? 1, 10),
-      required: requiredVal,
-      custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId([
-        ...functVal,
-        ...(ref ? [ value(ref) ] : [])
-      ]),
-      'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
-      'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
-    })),
+    ...createComponent('FileUpload', ({ hirarchy }) => {
+      const range = LibLimits.selectionRange({
+        where: 'a file upload',
+        min: minValues ?? 1,
+        max: maxValues,
+        limit: CountConstants.FILE_UPLOAD_VALUES,
+        defaultMax: 1,
+        required: requiredVal,
+        inModal: true
+      })
+
+      return {
+        type: ComponentType.FileUpload,
+        label: getLabel(),
+        description: getDescription(),
+        min_values: range.min,
+        max_values: range.max ?? 1,
+        required: range.required,
+        file_types: fileTypesVal ? LibLimits.list(fileTypesVal, CountConstants.FILE_UPLOAD_TYPES, 'The file types of a file upload') : undefined,
+        custom_id: overrideCustomIdVal !== undefined ? FunctCompiler.checkCustomIdOverride(overrideCustomIdVal) : FunctCompiler.toCustomId([
+          ...functVal,
+          ...(ref ? [ value(ref) ] : [])
+        ]),
+        'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
+        'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
+      }
+    }),
 
     as: (id: string) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are assigning an as() id to a file upload that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are assigning an as() id to a file upload that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },
@@ -78,8 +98,14 @@ export function fileUpload() {
       minValues = num
       return out
     },
-    max: (num: number = 10) => {
-      maxValues = num
+    /** omit num to allow the most files Discord allows */
+    max: (num?: number) => {
+      maxValues = num ?? 'all'
+      return out
+    },
+    /** only allow certain file types: 'image', 'video', 'audio' or extensions like '.pdf'. Discord only checks the file extension */
+    fileTypes: (...types: FileType[]) => {
+      fileTypesVal = types
       return out
     },
     required(required = true) {
@@ -87,8 +113,8 @@ export function fileUpload() {
       return out
     },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are adding onSubmit handlers to a file upload that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are adding onSubmit handlers to a file upload that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

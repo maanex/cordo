@@ -1,4 +1,5 @@
 import { createModifier } from "../modifier"
+import { LibLogger } from "../../lib/logger"
 
 
 export function debugPrint() {
@@ -6,7 +7,7 @@ export function debugPrint() {
     name: 'debug-print',
     hooks: {
       afterRender: (c) => {
-        console.log(JSON.stringify(c, null, 2))
+        LibLogger.info(JSON.stringify(c, null, 2))
         return c
       }
     }

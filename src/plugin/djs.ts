@@ -1,6 +1,7 @@
 import { Client, Events } from 'discord.js'
 import { Cordo } from '../core'
 import { PluginConfigurationError } from '../errors'
+import { LibLogger } from '../lib/logger'
 
 export function useWithDiscordJs(client: Client) {
   if (!client)
@@ -13,6 +14,6 @@ export function useWithDiscordJs(client: Client) {
 
   setTimeout(() => {
     if (client.listeners(Events.InteractionCreate).length)
-      console.warn('You are using both the Cordo and Discord.js interaction listeners. This may cause issues with your routes.')
+      LibLogger.warn('You are using both the Cordo and Discord.js interaction listeners. This may cause issues with your routes.')
   }, 50)
 }

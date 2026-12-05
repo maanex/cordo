@@ -39,11 +39,38 @@ Defines your Discord application credentials.
 ### `headless`
 Mounting Cordo in headless mode (set to `true`) disables file system operations. It will not read the filesystem for configs, lockfiles, or routes, and will not write to the lockfile or generate types. This is useful if you only want to use Cordo for rendering component UI without full routing capabilities.
 
+### `logger`
+Where Cordo writes its logs (warnings, errors, command sync progress). Defaults to `console`.
+
+Any logger with `debug`, `info`, `warn` and `error` methods works as is, no adapter needed. That includes [consola](https://github.com/unjs/consola), [winston](https://github.com/winstonjs/winston), [pino](https://github.com/pinojs/pino), bunyan, log4js and loglevel. Cordo always passes a single, already formatted string.
+
+```ts
+import { defineCordoConfig } from 'cordo/core'
+import { consola } from 'consola'
+
+export default defineCordoConfig({
+  logger: consola.withTag('cordo')
+})
+```
+
+To silence Cordo entirely, pass a logger that does nothing, or use `omitWarnings` to hide specific warnings.
+
 ### `omitWarnings`
 An array of specific warnings that Cordo should suppress. Use this carefully. Available flags:
 - `'customIdOverride'`: Suppresses warnings when assigning an explicit `custom_id` alongside existing action handlers (which causes them not to fire).
 - `'headlessCustomIdGeneration'`: Suppresses warnings about generating unusable custom IDs in headless mode.
 - `'placeholderTextAppearance'`: Suppresses warnings when Cordo auto-fills required text fields (like empty labels).
+
+Cordo keeps your components within [Discord's limits](https://docs.discord.com/developers/components/reference) and warns whenever it has to change something:
+- `'truncatedText'`: A text was too long and was cut off, e.g. a button label over 80 characters, or more than 4000 characters of text in one message.
+- `'truncatedList'`: A list was too long and the rest was left out, e.g. more than 25 select options, or more than 40 components in one message.
+- `'clampedValue'`: A number was outside the allowed range and was moved into it, e.g. `max_values` higher than the number of options.
+- `'longUrl'`: A URL is longer than 512 characters. It is kept as is, because a cut-off URL would be broken, so Discord will reject the message.
+- `'invalidCustomId'`: A `custom_id` was too long, empty or used twice. Overridden ids are cut to 100 characters. Generated ids that are too long, empty ids and duplicates are replaced with ids that do nothing when clicked.
+- `'invalidColor'`: A color could not be read and was left out.
+- `'invalidLayout'`: Components were arranged in a way Discord doesn't allow, and Cordo rearranged them, e.g. a row with more than 5 buttons was split, or a section without accessory was rendered as plain text.
+- `'unsupportedAttribute'`: An attribute isn't supported where the component is used, e.g. `disabled` on a select in a modal, and was left out.
+- `'invalidComponent'`: A component is invalid and Cordo can't fix it, e.g. a radio group with fewer than 2 options. Discord will reject it.
 
 ### `upstream`
 Defines connection settings to Discord's API.

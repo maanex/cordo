@@ -6,6 +6,7 @@ import { LockfileInternals } from '../files/lockfile'
 import { LibIds } from '../../lib/ids'
 import { CommandInternals, type AutocompleteHandler, type CordoCommand } from '../files/command'
 import type { ParsedCordoConfig } from '../files/config'
+import { LibLogger } from '../../lib/logger'
 
 
 export namespace RoutingFilesystem {
@@ -57,7 +58,7 @@ export namespace RoutingFilesystem {
         const command = await CommandInternals.readCommand(join(treeRoot, item.name))
         if (command) {
           if (!treeRoot.includes(config.defaults.commandRoutePrefix ?? 'command'))
-            console.warn(`File ${join(treeRoot, item.name)} defined a command but is not in the command route prefix folder (${config.defaults.commandRoutePrefix ?? 'command'}). The command will probably not trigger the configured route when run.`)
+            LibLogger.warn(`File ${join(treeRoot, item.name)} defined a command but is not in the command route prefix folder (${config.defaults.commandRoutePrefix ?? 'command'}). The command will probably not trigger the configured route when run.`)
 
           out.commands.push({
             path: [ item.name ],

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { button, container, disableAllComponents, menuItem, overflowMenu, section, selectString, text } from '../../../src/components'
+import { button, container, disableAllComponents, menuItem, modal, overflowMenu, section, selectString, text } from '../../../src/components'
 import { renderComponentList } from '../../../src/components/component'
-import { inContext } from '../../helpers'
+import { inContext, renderWithWarnings } from '../../helpers'
 
 
 describe('disableAllComponents()', () => {
@@ -21,5 +21,11 @@ describe('disableAllComponents()', () => {
   test('does nothing when passed false', () => {
     const out = inContext(() => renderComponentList([ disableAllComponents(false), button() ], null))
     expect(out[0].components[0].disabled).toBeUndefined()
+  })
+
+  test('leaves modal components enabled with a warning, Discord does not allow disabling them', () => {
+    const { result, warnings } = renderWithWarnings(modal(disableAllComponents(), selectString().addOption({ label: 'a' })).title('t'))
+    expect(result.components[0].component.disabled).toBeUndefined()
+    expect(warnings).toEqual([ 'unsupportedAttribute' ])
   })
 })

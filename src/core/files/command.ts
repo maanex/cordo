@@ -6,6 +6,7 @@ import { CordoGateway } from '../gateway'
 import { RoutingResolve } from '../routing/resolve'
 import { CordoMagic } from '../magic'
 import type { CordoInteraction } from '../interaction'
+import { LibLogger } from '../../lib/logger'
 import { LockfileInternals } from './lockfile'
 import type { CordoRoute } from './route'
 
@@ -193,7 +194,7 @@ export namespace CommandInternals {
 
   export async function syncCommands(commands: Map<string, CordoCommand> | undefined, guild?: string, options?: { maxRetries?: number }) {
     if (!commands || commands.size === 0) {
-      console.warn('No commands to sync. Is cordo initialized and commands defined?')
+      LibLogger.warn('No commands to sync. Is cordo initialized and commands defined?')
       return
     }
 
@@ -234,7 +235,7 @@ export namespace CommandInternals {
         if (commandTypeStr === 'slash' || commandTypeStr === 'message' || commandTypeStr === 'user') {
           const expectedRoute = RoutingResolve.getRouteForCommand(name, commandTypeStr as any).path.split('/').pop()
           if (expectedRoute !== rootName) {
-            console.error(`Command name '${name}' resolves to route '${expectedRoute}' which does not match actual route '${rootName}'. Using route name instead.`)
+            LibLogger.error(`Command name '${name}' resolves to route '${expectedRoute}' which does not match actual route '${rootName}'. Using route name instead.`)
             name = rootName
             nameLocalizations = undefined
           }
@@ -285,7 +286,7 @@ export namespace CommandInternals {
     if (CordoMagic.globalLockfile && CordoMagic.globalLockfile.reg.commandSyncHash === hash)
       return
 
-    console.log(`[Cordo.syncCommands] Syncing ${apiCommands.length} command(s) to Discord...`)
+    LibLogger.info(`[Cordo.syncCommands] Syncing ${apiCommands.length} command(s) to Discord...`)
 
     let retries = 0
 
@@ -295,21 +296,21 @@ export namespace CommandInternals {
       if (res.status === 429) {
         const retryAfter = res.headers.get('retry-after') || res.data?.retry_after
         const waitTime = retryAfter ? parseFloat(retryAfter) * 1000 : 5000
-        console.warn(`Rate limited (429) when bulk syncing commands. Waiting ${waitTime}ms...`)
+        LibLogger.warn(`Rate limited (429) when bulk syncing commands. Waiting ${waitTime}ms...`)
         await new Promise(resolve => setTimeout(resolve, waitTime))
         continue
       }
 
       if (res.status >= 400) {
-        console.error(`Error bulk syncing commands [HTTP ${res.status}]: ${JSON.stringify(res.data)}`)
+        LibLogger.error(`Error bulk syncing commands [HTTP ${res.status}]: ${JSON.stringify(res.data)}`)
         if (retries < maxRetries) {
           retries++
           const backoffTime = 1000 * retries
-          console.log(`Retrying (${retries}/${maxRetries}) in ${backoffTime}ms...`)
+          LibLogger.info(`Retrying (${retries}/${maxRetries}) in ${backoffTime}ms...`)
           await new Promise(resolve => setTimeout(resolve, backoffTime))
           continue
         } else {
-          console.error('Max retries reached for bulk command sync. Skipping.')
+          LibLogger.error('Max retries reached for bulk command sync. Skipping.')
           break
         }
       }
@@ -319,7 +320,7 @@ export namespace CommandInternals {
         await LockfileInternals.writeLockfile(CordoMagic.globalConfig.paths.lockfile, CordoMagic.globalLockfile, CordoMagic.globalConfig.paths.types)
       }
 
-      console.log(`[Cordo.syncCommands] Successfully synced ${apiCommands.length} command(s) to Discord.`)
+      LibLogger.info(`[Cordo.syncCommands] Successfully synced ${apiCommands.length} command(s) to Discord.`)
       break
     }
   }

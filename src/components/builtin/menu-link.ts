@@ -4,6 +4,7 @@ import { ComponentType, createComponent } from '../component'
 import { LibEmoji } from '../../lib/emoji'
 import { Hooks } from '../../core/hooks'
 import { MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
 import { MenuActionItemStyle } from './menu-item'
 
 
@@ -43,7 +44,7 @@ export function menuLink(url: string) {
       emoji: emojiVal,
       style: MenuActionItemStyle.Link,
       disabled: disabledVal,
-      url: url?.slice(0, MaxLengthConstants.BUTTON_URL),
+      url: LibLimits.url(url, MaxLengthConstants.BUTTON_URL, 'A menu link url'),
     })),
 
     label: (text: string) => {

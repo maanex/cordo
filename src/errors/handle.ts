@@ -3,6 +3,7 @@ import { RoutingResolve } from "../core/routing/resolve"
 import type { CordoErrorHandler } from "../core/files/error-boundary"
 import type { CordoInteraction, RouteRequest } from "../core"
 import { Hooks } from "../core/hooks"
+import { LibLogger } from "../lib/logger"
 import { CordoError } from "./cordo-error"
 
 
@@ -52,7 +53,7 @@ export namespace HandleErrors {
     }
 
     if (error instanceof CordoError)
-      console.trace('No error handler found for', error.name)
+      LibLogger.error(`No error handler found for ${error.name}: ${error.message}\n${error.stack ?? ''}`)
     else
       throw error
   }

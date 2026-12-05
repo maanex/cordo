@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { RoutingResolve } from '../../../src/core/routing/resolve'
 import { FunctCompiler } from '../../../src/functions/compiler'
 import { MissingContextError } from '../../../src/errors'
@@ -25,9 +25,6 @@ const lockfile = createLockfile({
 const resolve = (path: string, cwd = '') => inContext(() => RoutingResolve.getRouteFromPath(path, false), { lockfile, cwd })
 const resolvedPath = (path: string, cwd = '') => lockfile.routes.find(r => r.name === resolve(path, cwd).routeId)?.path
 
-let logSpy: ReturnType<typeof spyOn>
-beforeEach(() => { logSpy = spyOn(console, 'log').mockImplementation(() => {}) })
-afterEach(() => logSpy.mockRestore())
 
 describe('getRouteFromPath', () => {
   test('exact matches', () => {

@@ -30,12 +30,13 @@ i.render(
 
 **Modifiers**:
 - `.as(id: string)`: Assigns a data ID to the select menu, useful when rendering it inside a Modal.
-- `.placeholder(text: string)`: The text shown when no option is selected.
-- `.min(num: number)`: Minimum number of items that must be selected (default: 1).
-- `.max(num: number)`: Maximum number of items that can be selected (default: 25).
+- `.placeholder(text: string)`: The text shown when no option is selected (up to 150 characters).
+- `.min(num: number)`: Minimum number of items that must be selected (0 to 25, Discord's default: 1). If it is higher than an unset `max`, `max` is raised to match.
+- `.max(num?: number)`: Maximum number of items that can be selected (Discord's default: 1). Without a number, all options can be selected. It can't be higher than the number of options.
+- `.required(required?: boolean)`: Modals only. `.min(0)` makes the select optional on its own.
 - `.addOption(option)`: Adds an option to the dropdown. The option object takes a `label`, `description`, `emoji`, `value`, and an `onClick` Funct array.
 - `.setOptions(options: array)`: Overwrites all current options with the provided array.
-- `.disabled(disabled?: boolean)`: Disables the entire select menu.
+- `.disabled(disabled?: boolean)`: Disables the entire select menu. Messages only: inside a modal it is left out with an `unsupportedAttribute` warning.
 - `.onSubmit(funct: CordoFunct)`: The action to run when the user confirms their selection.
 - `.withLabel(text: string)`: Sets the label (when used inside a Modal).
 - `.withDescription(text: string)`: Sets the description (when used inside a Modal).
@@ -67,9 +68,9 @@ i.render(
 
 **Modifiers**:
 - `.as(id: string)`: Assigns a data ID to the group.
-- `.min(num: number)`: Minimum number of items that must be selected.
-- `.max(num: number)`: Maximum number of items that can be selected.
-- `.addOption(option)`: Adds an option. Note that checkboxes use `value` and `onSubmit`, rather than individual `onClick` handlers per option.
+- `.min(num: number)`: Minimum number of items that must be selected (default: 1).
+- `.max(num?: number)`: Maximum number of items that can be selected (default: the `min` value). Without a number, all options can be checked.
+- `.addOption(option)`: Adds an option (1 to 10 options). Note that checkboxes use `value` and `onSubmit`, rather than individual `onClick` handlers per option.
 - `.onSubmit(funct: CordoFunct)`: The action to run when the user confirms their selection.
 - `.withLabel(text: string)`: Sets the label (when used inside a Modal).
 - `.withDescription(text: string)`: Sets the description (when used inside a Modal).

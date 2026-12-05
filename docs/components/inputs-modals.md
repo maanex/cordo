@@ -26,7 +26,9 @@ export default defineCordoRoute((i) => {
 
 **Modifiers**:
 - **Components**: The inputs are passed as arguments: `modal(...inputs)`.
-- `.title(text: string)`: The title of the modal popup.
+- `.title(text: string)`: The title of the modal popup (up to 45 characters).
+
+A modal holds 1 to 5 components. Cordo leaves out the ones after the 5th with a `truncatedList` warning. Components in a modal can't be disabled, so `disableAllComponents()` leaves them enabled and warns with `unsupportedAttribute`.
 - `.onSubmit(funct: CordoFunct)`: The action to run when the user submits the form.
 
 ## `textInput()`
@@ -54,7 +56,7 @@ textInput()
 - `.size(size: 'single' | 'multi')`: Whether the input is a single line (1) or multi-line (2).
 - `.required(required?: boolean)`: Forces the user to fill it out.
 - `.current(text: string)`: Pre-fills the input with a default value.
-- `.min(num: number)` / `.max(num: number)`: Enforces length constraints (0-4000).
+- `.min(num: number)` / `.max(num: number)`: Enforces length constraints (min 0 to 4000, max 1 to 4000). If min ends up higher than max, min is lowered to max with a `clampedValue` warning, no matter which was set first.
 
 ## `fileUpload()`
 
@@ -76,6 +78,7 @@ i.render(
 - `.as(id: string)`: Assigns a data ID to the input.
 - `.withLabel(text: string)`: Sets the label (when used inside a Modal).
 - `.withDescription(text: string)`: Sets the description (when used inside a Modal).
-- `.min(num: number)`: Minimum number of files.
-- `.max(num: number)`: Maximum number of files.
+- `.min(num: number)`: Minimum number of files (0 to 10, default: 1).
+- `.max(num?: number)`: Maximum number of files (up to 10, default: the `min` value). Without a number, 10 files are allowed.
+- `.fileTypes(...types)`: Only allow certain files: `'image'`, `'video'`, `'audio'` or extensions like `'.pdf'` (up to 10). Discord only checks the file extension.
 - `.onSubmit(funct: CordoFunct)`: The action to run when the user confirms their upload.

@@ -8,6 +8,7 @@ import {
   renderComponent as _renderComponent,
   renderComponentList as _renderComponentList,
 } from './component'
+import { ComponentLimits as _ComponentLimits } from './limits'
 
 export { button } from './builtin/button'
 export { checkboxGroup } from './builtin/checkbox-group'
@@ -48,4 +49,7 @@ export namespace Extend {
   export const isComponent = _isComponent
   export const renderComponent = _renderComponent
   export const renderComponentList = _renderComponentList
+  /** apply these to your rendered components if you render messages yourself (e.g. in headless mode) */
+  export const enforceMessageLimits: typeof _ComponentLimits.enforceMessageLimits = (...args) => _ComponentLimits.enforceMessageLimits(...args)
+  export const enforceModalLimits: typeof _ComponentLimits.enforceModalLimits = (...args) => _ComponentLimits.enforceModalLimits(...args)
 }

@@ -4,6 +4,9 @@ import { CordoMagic } from "../core/magic"
 import { RoutingResolve } from "../core/routing/resolve"
 import { LibIds } from "../lib/ids"
 import { LibUtils } from "../lib/utils"
+import { LibLimits } from "../lib/limits"
+import { MaxLengthConstants } from "../lib/constants"
+import { LibLogger } from "../lib/logger"
 import { FunctInternals, type CordoFunct } from "./funct"
 
 
@@ -29,7 +32,7 @@ export namespace FunctCompiler {
 
     if (CordoMagic.getConfig()?.headless) {
       if (list.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('headlessCustomIdGeneration'))
-        console.warn('You are rendering a component with functs assigned while in headless mode. Your functs will not register.')
+        LibLogger.warn('You are rendering a component with functs assigned while in headless mode. Your functs will not register.')
       return NoopIndicator + '_headless_' + randomBytes(6).toString('hex')
     }
 
@@ -73,7 +76,7 @@ export namespace FunctCompiler {
     // encode arguments
     const lut = CordoMagic.getLockfile()?.lut
     if (!lut)
-      console.warn('toCustomId called without a lockfile.')
+      LibLogger.warn('toCustomId called without a lockfile.')
       // throw new MissingContextError('toCustomId failed, no lockfile found in context.')
 
     let argusStr = ''
@@ -100,7 +103,26 @@ export namespace FunctCompiler {
 
     // build final id
     const flagsStr = flags.map(f => LibIds.stringify(f, 1)).join('')
-    return `${flagsStr}${FunctVersion}${command.join('')}${argusStr}${idc}`
+    const out = `${flagsStr}${FunctVersion}${command.join('')}${argusStr}${idc}`
+    if (out.length > MaxLengthConstants.CUSTOM_ID) {
+      // a cut off id would route to the wrong place, so we render a component that does nothing instead
+      LibLimits.warn('invalidCustomId', `A generated custom_id is ${out.length} characters long, Discord allows ${MaxLengthConstants.CUSTOM_ID}. Use shorter route params or values (or register long constants). The component will do nothing when used.`)
+      return NoopIndicator + idc
+    }
+    return out
+  }
+
+  /** checks a custom_id set through overrideCustomId: cuts it to 100 characters and replaces empty ones with a noop id */
+  export function checkCustomIdOverride(customId: string): string {
+    if (!customId) {
+      LibLimits.warn('invalidCustomId', 'An overridden custom_id is empty, Discord requires at least 1 character. The component will do nothing when used.')
+      return toCustomId([])
+    }
+    if (customId.length > MaxLengthConstants.CUSTOM_ID) {
+      LibLimits.warn('invalidCustomId', `An overridden custom_id is ${customId.length} characters long, Discord allows ${MaxLengthConstants.CUSTOM_ID}. Cordo cut it off.`)
+      return customId.slice(0, MaxLengthConstants.CUSTOM_ID)
+    }
+    return customId
   }
 
   function parseArg(arg: string, parsedArguments: string[]) {

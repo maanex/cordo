@@ -8,6 +8,7 @@ import { CordoGateway } from '../gateway'
 import { FunctInternals } from '../../functions/funct'
 import { goto, run } from '../../functions'
 import { isModifier, readModifier } from '../../components/modifier'
+import { ComponentLimits } from '../../components/limits'
 import { RoutingResolve } from './resolve'
 
 
@@ -56,7 +57,7 @@ export namespace RoutingRespond {
     return {
       type,
       data: {
-        components: renderComponentList(response, null, [], {}),
+        components: ComponentLimits.enforceMessageLimits(renderComponentList(response, null, [], {})),
         flags: (1 << 15) | (opts.isPrivate ? MessageFlags.Ephemeral : 0)
       }
     }
@@ -74,7 +75,7 @@ export namespace RoutingRespond {
       data: {
         custom_id: rendered.custom_id,
         title: rendered.title,
-        components: rendered.components,
+        components: ComponentLimits.enforceModalLimits(rendered.components),
       }
     }
   }

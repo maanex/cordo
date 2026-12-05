@@ -1,4 +1,6 @@
 import { ComponentType, createComponent } from '../component'
+import { MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
 
 
 export function image(url: string) {
@@ -14,7 +16,7 @@ export function image(url: string) {
         url
       },
       spoiler,
-      description
+      description: LibLimits.text(description, MaxLengthConstants.MEDIA_DESCRIPTION, 'An image description')
     })),
 
     description: (value: string) => {

@@ -1,5 +1,7 @@
 import { Hooks } from '../../core/hooks'
 import { ComponentType, createComponent } from '../component'
+import { MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
 
 
 export function text(...content: Array<string | { toString: () => string }>) {
@@ -22,7 +24,7 @@ export function text(...content: Array<string | { toString: () => string }>) {
   const out = {
     ...createComponent('TextDisplay', ({ attributes }) => ({
       type: ComponentType.TextDisplay,
-      content: toString(attributes)
+      content: LibLimits.text(toString(attributes), MaxLengthConstants.TEXT_DISPLAY_CONTENT, 'A text')
     })),
 
     toString,

@@ -2,6 +2,7 @@ import { ComponentType, InteractionResponseType, InteractionType, type APIApplic
 import { FunctCompiler } from '../functions/compiler'
 import { FunctInternals } from '../functions/funct'
 import { MissingContextError } from '../errors/builtin/missing-context'
+import { LibLogger } from '../lib/logger'
 import { InteractionInternals, type CordoInteraction } from './interaction'
 import { CordoMagic } from './magic'
 import type { LockfileInternals } from './files/lockfile'
@@ -167,7 +168,7 @@ export namespace CordoGateway {
     if (!config)
       throw new MissingContextError('Could not respond to interaction, no config found in context.')
     if (!config.client.id) {
-      console.warn('No client id provided in config. Cannot respond to interactions.')
+      LibLogger.warn('No client id provided in config. Cannot respond to interactions.')
       return null
     }
 

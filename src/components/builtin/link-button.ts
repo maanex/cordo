@@ -1,24 +1,26 @@
 import { URL } from 'node:url'
-import { ButtonStyle } from 'discord-api-types/v10'
+import { ButtonStyle, type APIEmoji } from 'discord-api-types/v10'
 import { ComponentType, createComponent } from '../component'
 import { Hooks } from '../../core/hooks'
 import { MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
+import { LibEmoji } from '../../lib/emoji'
 
 
 export function linkButton(url: string) {
   let labelVal: string | undefined = undefined
-  let emojiVal: string | undefined = undefined
+  let emojiVal: APIEmoji | undefined = undefined
 
 
   function getLabel() {
     if (!labelVal)
       return emojiVal ? '' : new URL(url).hostname.slice(0, MaxLengthConstants.BUTTON_LABEL)
 
-    return Hooks.callHook(
+    return LibLimits.text(Hooks.callHook(
       'transformUserFacingText',
       labelVal,
       { component: 'Button', position: 'label' }
-    )?.slice(0, MaxLengthConstants.BUTTON_LABEL)
+    ), MaxLengthConstants.BUTTON_LABEL, 'A link button label')
   }
 
   const out = {
@@ -27,15 +29,15 @@ export function linkButton(url: string) {
       label: getLabel(),
       emoji: emojiVal,
       style: ButtonStyle.Link,
-      url: url?.slice(0, MaxLengthConstants.BUTTON_URL),
+      url: LibLimits.url(url, MaxLengthConstants.BUTTON_URL, 'A link button url'),
     })),
 
     label: (text: string) => {
       labelVal = text
       return out
     },
-    emoji: (emoji: string) => {
-      emojiVal = emoji
+    emoji: (emoji: LibEmoji.Input) => {
+      emojiVal = LibEmoji.read(emoji)
       return out
     },
   }

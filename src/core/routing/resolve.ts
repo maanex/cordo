@@ -4,6 +4,7 @@ import { FunctCompiler } from '../../functions/compiler'
 import { Hooks } from '../hooks'
 import type { CordoInteraction } from '../interaction'
 import { CordoMagic } from '../magic'
+import { LibLogger } from '../../lib/logger'
 
 const DefaultFileName = 'index'
 
@@ -78,7 +79,7 @@ export namespace RoutingResolve {
 
     const start = resolvePathDots(path, startingPoint)
     if (start === null) {
-      console.log('Invalid route', path)
+      LibLogger.warn(`Invalid route '${path}', it climbs above the routes folder or contains too many dots.`)
       return { routeId: FunctCompiler.InvalidRoutePlaceholderId, args: [] }
     }
 
@@ -121,7 +122,7 @@ export namespace RoutingResolve {
     })
 
     if (options.length === 0) {
-      console.log('Could not find route', path, '(', path, ')')
+      LibLogger.warn(`Could not find a route for '${path}'.`)
       return { routeId: FunctCompiler.InvalidRoutePlaceholderId, args: [] }
     }
 

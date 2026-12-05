@@ -3,8 +3,10 @@ import { ComponentType, createComponent } from '../component'
 import { Hooks } from '../../core/hooks'
 import { value, type CordoFunct, type CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
-import { MaxLengthConstants } from '../../lib/constants'
+import { CountConstants, MaxLengthConstants } from '../../lib/constants'
+import { LibLimits } from '../../lib/limits'
 import { CordoMagic } from '../../core/magic'
+import { LibLogger } from '../../lib/logger'
 
 
 type SelectMenuOption<Value extends string = string> = Omit<APISelectMenuOption, 'value'> & ({
@@ -17,7 +19,8 @@ export function selectString<Values extends string = string>() {
   let labelVal: string | undefined = undefined
   let descriptionVal: string | undefined = undefined
   let minValues: number | undefined = undefined
-  let maxValues: number | undefined = undefined
+  let maxValues: number | 'all' | undefined = undefined
+  let requiredVal: boolean | undefined = undefined
   let optionsVal: SelectMenuOption[] = []
   let disabledVal: boolean | undefined = undefined
   let ref: string | undefined = undefined
@@ -27,17 +30,17 @@ export function selectString<Values extends string = string>() {
   function getPlaceholder() {
     if (!placeholderVal)
       return undefined
-    return Hooks.callHook(
+    return LibLimits.text(Hooks.callHook(
       'transformUserFacingText',
       placeholderVal,
       { component: 'StringSelect', position: 'placeholder' }
-    )
+    ), MaxLengthConstants.SELECT_PLACEHOLDER, 'A string select placeholder')
   }
 
   function getLabel() {
     if (!labelVal) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        console.warn('A string select was rendered without a label provided. Cordo will use a placeholder label.')
+        LibLogger.warn('A string select was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Your Response'
     }
     return Hooks.callHook(
@@ -58,15 +61,15 @@ export function selectString<Values extends string = string>() {
   }
 
   function getOptions(): SelectMenuOption[] {
-    return optionsVal.slice(0, 25).map(o => ({
+    return LibLimits.list(optionsVal, CountConstants.SELECT_OPTIONS, 'A string select').map(o => ({
       ...o,
-      label: Hooks.callHook('transformUserFacingText', o.label, { component: 'StringSelect', position: 'option.label' })?.slice(0, MaxLengthConstants.SELECT_OPTION_LABEL),
+      label: LibLimits.text(Hooks.callHook('transformUserFacingText', o.label, { component: 'StringSelect', position: 'option.label' }), MaxLengthConstants.SELECT_OPTION_LABEL, 'A string select option label'),
       description: o.description
-        ? Hooks.callHook('transformUserFacingText', o.description, { component: 'StringSelect', position: 'option.description' })?.slice(0, MaxLengthConstants.SELECT_OPTION_DESCRIPTION)
+        ? LibLimits.text(Hooks.callHook('transformUserFacingText', o.description, { component: 'StringSelect', position: 'option.description' }), MaxLengthConstants.SELECT_OPTION_DESCRIPTION, 'A string select option description')
         : undefined,
       /** If the custom_id is overriden, use the override value (or an empty custom_id) - otherwise compile the custom_ids and values into the value field */
-      value: overrideCustomIdVal
-        ? (o.value ?? FunctCompiler.toCustomId([]))
+      value: overrideCustomIdVal !== undefined
+        ? (LibLimits.text(o.value, MaxLengthConstants.SELECT_OPTION_VALUE, 'A string select option value') ?? FunctCompiler.toCustomId([]))
         : FunctCompiler.toCustomId([
           ...(o.onClick
             ? Array.isArray(o.onClick)
@@ -84,9 +87,9 @@ export function selectString<Values extends string = string>() {
     overrideCustomId(customId: string) {
       if (!CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride')) {
         if (functVal.length > 0)
-          console.warn('You are overriding the custom_id of a string select that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+          LibLogger.warn('You are overriding the custom_id of a string select that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
         if (ref)
-          console.warn('You are overriding the custom_id of a string select that has an as() id. Your as() id will be overridden.')
+          LibLogger.warn('You are overriding the custom_id of a string select that has an as() id. Your as() id will be overridden.')
       }
       overrideCustomIdVal = customId
       return out
@@ -94,24 +97,41 @@ export function selectString<Values extends string = string>() {
   }
 
   const out = {
-    ...createComponent('StringSelect', ({ hirarchy }) => ({
-      type: ComponentType.StringSelect,
-      placeholder: getPlaceholder(),
-      min_values: minValues,
-      max_values: maxValues ? Math.min(optionsVal.length, maxValues) : undefined,
-      disabled: disabledVal,
-      options: getOptions(),
-      custom_id: overrideCustomIdVal ?? FunctCompiler.toCustomId([
-        ...(disabledVal ? [] : functVal),
-        ...(ref ? [ value(ref) ] : [])
-      ]),
-      'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
-      'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
-    })),
+    ...createComponent('StringSelect', ({ hirarchy }) => {
+      const inModal = hirarchy.includes('Modal')
+      const range = LibLimits.selectionRange({
+        where: 'a string select',
+        min: minValues,
+        max: maxValues,
+        limit: Math.min(optionsVal.length, CountConstants.SELECT_VALUES),
+        defaultMax: 1,
+        required: requiredVal,
+        inModal
+      })
+
+      if (inModal && disabledVal === true)
+        LibLimits.warn('unsupportedAttribute', 'A string select inside a modal cannot be disabled. Cordo left out the disabled attribute.')
+
+      return {
+        type: ComponentType.StringSelect,
+        placeholder: getPlaceholder(),
+        min_values: range.min,
+        max_values: range.max,
+        disabled: inModal ? undefined : disabledVal,
+        required: inModal ? range.required : undefined,
+        options: getOptions(),
+        custom_id: overrideCustomIdVal !== undefined ? FunctCompiler.checkCustomIdOverride(overrideCustomIdVal) : FunctCompiler.toCustomId([
+          ...((disabledVal && !inModal) ? [] : functVal),
+          ...(ref ? [ value(ref) ] : [])
+        ]),
+        'modal:label': hirarchy.includes('Modal') ? getLabel() : undefined,
+        'modal:description': hirarchy.includes('Modal') ? getDescription() : undefined,
+      }
+    }),
 
     as: (id: string) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are assigning an as() id to a string select that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are assigning an as() id to a string select that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },
@@ -123,17 +143,24 @@ export function selectString<Values extends string = string>() {
       minValues = num
       return out
     },
-    max: (num: number = 25) => {
-      maxValues = num
+    /** omit num to allow selecting all options */
+    max: (num?: number) => {
+      maxValues = num ?? 'all'
       return out
     },
+    /** messages only. Cordo leaves this out inside modals */
     disabled(disabled = true) {
       disabledVal = disabled
       return out
     },
+    /** modals only. Discord ignores this in messages */
+    required(required = true) {
+      requiredVal = required
+      return out
+    },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        console.warn('You are adding onSubmit handlers to a string select that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
+        LibLogger.warn('You are adding onSubmit handlers to a string select that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

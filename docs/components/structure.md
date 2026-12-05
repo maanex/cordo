@@ -21,22 +21,28 @@ container(
 
 **Modifiers**:
 - **Components**: Pass child components as arguments `container(...children)`.
-- `.accentColor(color: string | number)`: Applies a colored accent bar to the container (e.g. `#ff0000`).
+- `.accentColor(color: string | number)`: Applies a colored accent bar to the container. Accepts `'#rrggbb'`, `'#rgb'` (the `#` is optional) or a number from `0x000000` to `0xFFFFFF`. Anything else is left out with an `invalidColor` warning.
 - `.spoiler(val?: boolean)`: Wraps the container in a spoiler warning.
 
 ## `section()`
 
 Maps to Discord's **Section** (`Type 9`).
 
-Forces all child components into a natively isolated layout section, ensuring they don't share Discord layout rows with components defined before or after the section.
+Shows up to 3 texts next to an accessory: a button, an overflow menu or an image (`thumbnail`).
 
 ```ts
-import { section, button } from 'cordo/components'
+import { section, text, button } from 'cordo/components'
 
 section(
-  button().label('I will definitely be isolated in my own section')
+  text('**My Item**'),
+  text('Some details about it')
+).decorate(
+  button().label('Edit')
 )
 ```
+
+**Modifiers**:
+- `.decorate(component)`: Sets the accessory. Discord requires one: a section without accessory is rendered as plain text, with an `invalidLayout` warning.
 
 ## `spacer()` & `divider()`
 
@@ -64,7 +70,7 @@ Maps to Discord's **ActionRow** (`Type 1`).
 
 While Cordo's auto-packer handles Action Rows for you automatically by binning buttons and selects into rows of 5, you can use `row()` to force specific components into the *same* physical Action Row. 
 
-If the components cannot fit into a single row (e.g., more than 5 buttons, or multiple select menus), Cordo will throw a layout error during compilation.
+A row holds up to 5 buttons (overflow menus count as buttons) or a single select. If you pass more, Cordo splits them into multiple rows in their original order and warns with `invalidLayout`.
 
 ```ts
 import { row, button } from 'cordo/components'
