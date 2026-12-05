@@ -1,0 +1,115 @@
+import { describe, expect, test } from 'bun:test'
+import { FunctCompiler } from '../../src/functions/compiler'
+import { FunctInternals, type CordoFunct } from '../../src/functions/funct'
+import { goto, run, value } from '../../src/functions'
+import { createConfig, createLockfile, inContext } from '../helpers'
+
+
+const lockfile = createLockfile({
+  routes: [ 'index', 'settings/index', 'settings/theme', 'items/[id]/index', 'items/[id]/edit', 'a/[x]/[y]' ],
+  lut: [ 'a-long-registered-constant' ]
+})
+
+function roundTrip(functs: Array<CordoFunct | null>, cwd = '') {
+  const id = inContext(() => FunctCompiler.toCustomId(functs), { lockfile, cwd })
+  const parsed = inContext(() => FunctCompiler.parseCustomId(id), { lockfile })
+  return {
+    id,
+    cwd: parsed.cwd,
+    values: parsed.values,
+    functs: parsed.functs.map(f => FunctInternals.readFunct(f))
+  }
+}
+
+describe('custom id round trip', () => {
+  test('no functs gives a noop id', () => {
+    const { id, functs, cwd } = roundTrip([])
+    expect(id.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
+    expect(functs).toEqual([])
+    expect(cwd).toBeNull()
+  })
+
+  test('null entries are ignored', () => {
+    expect(roundTrip([ null ]).id.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
+  })
+
+  test('goto and run with flags', () => {
+    const { functs } = roundTrip([
+      goto('settings/theme', { private: true, asReply: true }),
+      run('settings', { wait: true })
+    ])
+    expect(functs).toEqual([
+      { type: 'goto', path: 'settings/theme', flags: 0b011 },
+      { type: 'run', path: 'settings/index', flags: 0b001 }
+    ])
+  })
+
+  test('route params are encoded and restored', () => {
+    const { functs } = roundTrip([ goto('items/42/edit'), goto('a/one/two') ])
+    expect(functs.map(f => f.path)).toEqual([ 'items/42/edit', 'a/one/two' ])
+  })
+
+  test('repeated params are referenced instead of repeated', () => {
+    const { id, functs } = roundTrip([ goto('items/some-long-id/edit'), goto('items/some-long-id') ])
+    expect(id.split('some-long-id')).toHaveLength(2)
+    expect(functs.map(f => f.path)).toEqual([ 'items/some-long-id/edit', 'items/some-long-id/index' ])
+  })
+
+  test('registered constants are looked up instead of written out', () => {
+    const { id, functs } = roundTrip([ goto('items/a-long-registered-constant') ])
+    expect(id).not.toContain('a-long-registered-constant')
+    expect(functs[0].path).toBe('items/a-long-registered-constant/index')
+  })
+
+  test('the current route is encoded as cwd', () => {
+    expect(roundTrip([ goto('settings') ], 'items/7/edit').cwd).toBe('items/7/edit')
+  })
+
+  test('values are returned separately and do not count as functs', () => {
+    const { functs, values } = roundTrip([ goto('settings'), value('v1'), value('v2') ])
+    expect(functs).toHaveLength(1)
+    expect(values).toEqual([ 'v1', 'v2' ])
+  })
+
+  test('relative paths resolve against the current route', () => {
+    expect(roundTrip([ goto('./theme') ], 'settings').functs[0].path).toBe('settings/theme')
+    // the current route acts like a folder, so '..' from settings/theme lands in settings
+    expect(roundTrip([ goto('..') ], 'settings/theme').functs[0].path).toBe('settings/index')
+    expect(roundTrip([ goto('../../9') ], 'items/7/edit').functs[0].path).toBe('items/9/index')
+  })
+
+  test('ids are unique within one render', () => {
+    const ids = inContext(() => [ FunctCompiler.toCustomId([]), FunctCompiler.toCustomId([]), FunctCompiler.toCustomId([ goto('settings') ]), FunctCompiler.toCustomId([ goto('settings') ]) ], { lockfile })
+    expect(new Set(ids).size).toBe(4)
+  })
+
+  test('ids stay within discord\'s 100 character limit for typical use', () => {
+    const { id } = roundTrip([ goto('items/123456789012345678/edit'), run('items/123456789012345678', { wait: true }), value('some-value') ], 'items/123456789012345678')
+    expect(id.length).toBeLessThanOrEqual(100)
+  })
+})
+
+describe('parseCustomId', () => {
+  test('ignores noop ids, empty ids and ids from other versions', () => {
+    const empty = { functs: [], values: [], cwd: null }
+    expect(FunctCompiler.parseCustomId('')).toEqual(empty)
+    expect(FunctCompiler.parseCustomId('!abc')).toEqual(empty)
+    expect(FunctCompiler.parseCustomId('no-version-marker')).toEqual(empty)
+  })
+
+  test('stops at routes that no longer exist', () => {
+    const id = inContext(() => FunctCompiler.toCustomId([ goto('settings') ]), { lockfile })
+    const parsed = inContext(() => FunctCompiler.parseCustomId(id), { lockfile: createLockfile() })
+    expect(parsed.functs).toEqual([])
+  })
+})
+
+describe('headless mode', () => {
+  test('creates noop ids without needing a lockfile', () => {
+    const id = inContext(() => FunctCompiler.toCustomId([]), {
+      lockfile: null,
+      config: createConfig({ headless: true })
+    })
+    expect(id.startsWith(FunctCompiler.NoopIndicator + '_headless_')).toBe(true)
+  })
+})

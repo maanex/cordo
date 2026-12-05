@@ -37,8 +37,5 @@
     "types": [
       "bun"
     ]
-  },
-  "exclude": [
-    "test"
-  ]
+  }
 }

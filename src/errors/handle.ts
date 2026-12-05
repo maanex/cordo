@@ -66,7 +66,7 @@ export namespace HandleErrors {
       await handler(initialError, request)
     } catch (error) {
       if (error instanceof Error)
-        handleErrorStack(error, handlers.slice(1), request)
+        await handleErrorStack(error, handlers.slice(1), request)
     }
   }
 

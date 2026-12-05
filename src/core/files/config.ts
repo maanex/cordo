@@ -166,14 +166,14 @@ export namespace ConfigInternals {
       const content = await import(filePath)
 
       if (!content || !content.default)
-        return defaultConfig
+        return structuredClone(defaultConfig)
 
       if (!content.default[CordoConfigSymbol])
-        return defaultConfig
+        return structuredClone(defaultConfig)
 
       return defu(content.default, defaultConfig)
     } catch (ex) {
-      return defaultConfig
+      return structuredClone(defaultConfig)
     }
   }
 
