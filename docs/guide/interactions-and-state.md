@@ -44,6 +44,8 @@ i.render(
 
 In this example, Cordo will execute `routes/utils/save-user-to-db.ts`. Once it's done, it will proceed to the next funct in the array (`goto('.')`), which re-renders the current page.
 
+Without `wait`, the run happens in the background and the next funct starts right away. If a background run throws, the error still goes to your [error boundaries](/reference/error-boundary.md), but they cannot render: like the run itself, its errors never change what the user sees. Use them to log or report the error.
+
 ## Passing Data (Locals)
 
 Since Cordo doesn't store state between interactions, how do you pass data from a headless `run` route back to the route that is rendering the UI? 

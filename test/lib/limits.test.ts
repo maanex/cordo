@@ -77,7 +77,7 @@ describe('LibLimits.selectionRange', () => {
     expect(range({})).toEqual({ result: { min: undefined, max: undefined, required: undefined }, warnings: [] })
   })
 
-  test("'all' becomes the limit", () => {
+  test('\'all\' becomes the limit', () => {
     expect(range({ max: 'all', limit: 7 }).result.max).toBe(7)
   })
 

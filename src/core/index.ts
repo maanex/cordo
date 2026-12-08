@@ -35,9 +35,10 @@ async function mountCordo(configOverrides?: PartialDeep<CordoConfig>) {
   }
 }
 
+/** resolves once the interaction is fully handled. never rejects after the mount check, errors are handled and logged inside */
 function triggerInteraction(interaction: APIInteraction, opts: {
   httpCallback?: (payload: any) => any
-} = {}) {
+} = {}): Promise<void> {
   if (!CordoMagic.globalLockfile || !CordoMagic.globalConfig) {
     if (CordoMagic.globalConfig?.headless)
       throw new HeadlessModeError('[Cordo.triggerInteraction] Cordo is mounted in headless mode and cannot process interactions')
@@ -45,7 +46,7 @@ function triggerInteraction(interaction: APIInteraction, opts: {
       throw new NotMountedError('[Cordo.triggerInteraction] Cordo is not mounted')
   }
 
-  CordoGateway.triggerInteraction({
+  return CordoGateway.triggerInteraction({
     interaction,
     httpCallback: opts.httpCallback,
     lockfile: CordoMagic.globalLockfile,
@@ -79,8 +80,7 @@ function registerConstants(constants: readonly string[]) {
 
   if (changesMade)
     return LockfileInternals.writeLockfile(CordoMagic.globalConfig!.paths.lockfile, CordoMagic.globalLockfile!, CordoMagic.globalConfig!.paths.types)
-  else
-    return Promise.resolve()
+  return Promise.resolve()
 }
 
 //

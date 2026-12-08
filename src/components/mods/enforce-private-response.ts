@@ -1,4 +1,4 @@
-import { createModifier } from "../modifier"
+import { createModifier } from '../modifier'
 
 
 export function enforcePrivateResponse() {

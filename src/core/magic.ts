@@ -25,8 +25,8 @@ export namespace CordoMagic {
 
   export namespace Internals {
 
-    export function runWithCtx(fn: () => any, ctx: Context) {
-      als.run(ctx, fn)
+    export function runWithCtx<T>(fn: () => T, ctx: Context): T {
+      return als.run(ctx, fn)
     }
 
     export function getCtx() {

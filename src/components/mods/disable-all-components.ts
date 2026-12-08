@@ -1,6 +1,6 @@
-import { ComponentType } from "../component"
-import { createModifier } from "../modifier"
-import { LibLimits } from "../../lib/limits"
+import { ComponentType } from '../component'
+import { createModifier } from '../modifier'
+import { LibLimits } from '../../lib/limits'
 
 
 const disableableComponents = [

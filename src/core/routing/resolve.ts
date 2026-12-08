@@ -1,4 +1,5 @@
-import { ApplicationCommandOptionType, ApplicationCommandType, InteractionType } from 'discord-api-types/v10'
+import type { InteractionType } from 'discord-api-types/v10'
+import { ApplicationCommandOptionType, ApplicationCommandType } from 'discord-api-types/v10'
 import { MissingContextError } from '../../errors/builtin/missing-context'
 import { FunctCompiler } from '../../functions/compiler'
 import { Hooks } from '../hooks'
@@ -41,35 +42,14 @@ export namespace RoutingResolve {
       : inputPath
   }
 
-  /**
-   * cordo allows for runtime variables in route paths
-   * these are inspired by bash
-   * - $@ is the full value of the first argument
-   * - $0, $1, $2, ... are the values of the first argument split by '/'
-   */
-  function substituteRuntimeVariables(args: string[], i: CordoInteraction) {
-    return args.map((arg) => {
-      if (arg.startsWith('$') && 'values' in i.data!) {
-        if (arg === '$@')
-          return i.data!.values[0]
-        if (/^\$\d$/.test(arg))
-          return i.data!.values[0].split('/')[parseInt(arg[1])] ?? ''
-      }
-      return arg
-    })
-  }
-
   //
 
-  export function getRouteFromPath(path: string, resolveRuntimeVars: boolean) {
+  export function getRouteFromPath(path: string) {
     const lockfile = CordoMagic.getLockfile()
-    const invoker = CordoMagic.getInvoker()
     const currentRoute = CordoMagic.getCwd() ?? ''
 
     if (!lockfile)
       throw new MissingContextError('getRouteFromPath failed, no lockfile found in context.')
-    if (!invoker && resolveRuntimeVars)
-      throw new MissingContextError('getRouteFromPath failed, no invoker found in context with resolveRuntimeVars enabled.')
 
     let startingPoint = currentRoute
     if (startingPoint.endsWith(DefaultFileName))
@@ -102,9 +82,8 @@ export namespace RoutingResolve {
         } else if (o.segments[segmentIdx].startsWith('[') && o.segments[segmentIdx].endsWith(']')) {
           o.args.push(seg)
           return true
-        } else {
-          return false
         }
+        return false
       })
       if (!options.length)
         break
@@ -116,9 +95,8 @@ export namespace RoutingResolve {
         return true
       } else if (o.segments.length === segments.length + 1) {
         return (o.segments.at(-1) === DefaultFileName)
-      } else {
-        return false
       }
+      return false
     })
 
     if (options.length === 0) {
@@ -131,9 +109,7 @@ export namespace RoutingResolve {
 
     return {
       routeId: winner.route.name!,
-      args: resolveRuntimeVars
-        ? substituteRuntimeVariables(winner.args, invoker!)
-        : winner.args,
+      args: winner.args,
       routeFilePath: winner.route.filePath
     }
   }
@@ -165,9 +141,31 @@ export namespace RoutingResolve {
         : command.replaceAll(' ', '-').replace(/[^\w-]/g, '').toLowerCase() // message/user commands: just sanitize
     const routePath = `${CordoMagic.getConfig()?.defaults.commandRoutePrefix ?? 'command'}/${fileName}`
     return {
-      route: getRouteFromPath(routePath, false),
+      route: getRouteFromPath(routePath),
       path: routePath
     }
+  }
+
+  /**
+   * the full path a (possibly relative) path points to, with its params filled in, e.g. './edit' from 'items/7' gives 'items/7/edit'.
+   * null if no route matches
+   */
+  export function getAbsolutePath(path: string) {
+    const { routeId, args } = getRouteFromPath(path)
+    return getAbsolutePathOfRoute(routeId, args)
+  }
+
+  /** like getAbsolutePath, for a route already resolved with getRouteFromPath */
+  export function getAbsolutePathOfRoute(routeId: string, args: string[]) {
+    const route = getRouteFromId(routeId)
+    if (!route)
+      return null
+
+    let argIndex = 0
+    return route.path
+      .split('/')
+      .map(segment => (/^\[\w+\]$/.test(segment) ? args[argIndex++] : segment))
+      .join('/')
   }
 
   export function getRouteFromId(routeId: string) {

@@ -34,6 +34,19 @@ describe('thrownOnRoute', () => {
     expect(root).not.toHaveBeenCalled()
   })
 
+  test('boundaries in folders below the route are ignored', async () => {
+    const root = mock()
+    const deep = mock()
+    const deeper = mock()
+    const throwOn = setup({ '': root, 'shop/deep': deep, 'shop/[item]/buy/deeper': deeper })
+
+    await throwOn('shop', new Error('x'))
+    await throwOn('shop/5/buy', new Error('y'))
+    expect(root).toHaveBeenCalledTimes(2)
+    expect(deep).not.toHaveBeenCalled()
+    expect(deeper).not.toHaveBeenCalled()
+  })
+
   test('boundaries in unrelated folders are ignored', async () => {
     const root = mock()
     const shop = mock()
@@ -53,7 +66,7 @@ describe('thrownOnRoute', () => {
   test('async boundaries can rethrow too', async () => {
     const second = new Error('second')
     const root = mock()
-    const shop = mock(async () => { throw second })
+    const shop = mock(() => Promise.reject(second))
     await setup({ '': root, shop })('shop', new Error('first'))
     expect(root).toHaveBeenCalledWith(second, request)
   })
@@ -75,13 +88,13 @@ describe('thrownOnRoute', () => {
 
   test('unhandled other errors are rethrown', async () => {
     const error = new Error('x')
-    expect(setup({})('shop', error)).rejects.toBe(error)
+    await expect(setup({})('shop', error)).rejects.toBe(error)
   })
 
   test('an error rethrown by the last boundary is rethrown', async () => {
     const error = new Error('from boundary')
     const throwOn = setup({ '': () => { throw error } })
-    expect(throwOn('shop', new Error('x'))).rejects.toBe(error)
+    await expect(throwOn('shop', new Error('x'))).rejects.toBe(error)
   })
 })
 

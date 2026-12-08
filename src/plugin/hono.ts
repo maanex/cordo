@@ -1,7 +1,7 @@
 import { verifyKey } from 'discord-interactions'
 import { Hono } from 'hono'
-import { Cordo } from '../core'
 import { PluginConfigurationError } from '../errors'
+import { triggerAndAwaitHttpResponse } from './http'
 
 
 export function useWithHono(clientPublicKey: string) {
@@ -13,23 +13,23 @@ export function useWithHono(clientPublicKey: string) {
   app.post('/', async (c) => {
     const signature = c.req.header('x-signature-ed25519')
     const timestamp = c.req.header('x-signature-timestamp')
-    // @ts-ignore
-    const bodyStream = c.req.raw.body
-    if (!signature || !timestamp || !bodyStream)
+    if (!signature || !timestamp)
       return c.text('Bad Request', 400)
 
-    const body = await Bun.readableStreamToArrayBuffer(bodyStream)
+    const body = await c.req.arrayBuffer()
+    if (!body.byteLength)
+      return c.text('Bad Request', 400)
+
     const isValid = await verifyKey(body, signature, timestamp, clientPublicKey)
     if (!isValid)
       return c.text('Bad Request', 401)
 
-    const parsedBody = JSON.parse(Buffer.from(body).toString('utf-8'))
-    const { promise, resolve } = Promise.withResolvers<any>()
-    Cordo.triggerInteraction(parsedBody, {
-      httpCallback: (payload: any) => resolve(payload),
-    })
+    const parsedBody = JSON.parse(new TextDecoder().decode(body))
+    const payload = await triggerAndAwaitHttpResponse(parsedBody)
+    if (!payload)
+      return c.body(null, 500)
 
-    return c.json(await promise, 200)
+    return c.json(payload, 200)
   })
 
   return app

@@ -15,41 +15,41 @@ const menu = () => overflowMenu().group(menuItem().label('x'))
 
 describe('auto rows', () => {
   test('wraps loose buttons into a row', () => {
-    expect(types(render(btn(), btn()))).toEqual([ [ 2, 2 ] ])
+    expect(types(render(btn(), btn()))).toEqual([[ 2, 2 ]])
   })
 
   test('splits loose buttons into rows of five', () => {
     const out = render(...Array.from({ length: 12 }, () => btn()))
-    expect(types(out)).toEqual([ [ 2, 2, 2, 2, 2 ], [ 2, 2, 2, 2, 2 ], [ 2, 2 ] ])
+    expect(types(out)).toEqual([[ 2, 2, 2, 2, 2 ], [ 2, 2, 2, 2, 2 ], [ 2, 2 ]])
   })
 
   test('a non-button component ends the current row', () => {
     const out = render(btn(), btn(), text('hi'), btn())
-    expect(types(out)).toEqual([ [ 2, 2 ], 10, [ 2 ] ])
+    expect(types(out)).toEqual([[ 2, 2 ], 10, [ 2 ]])
   })
 
   test('selects get their own row and close an open button row', () => {
     const out = render(btn(), selectString().addOption({ label: 'a' }), btn())
-    expect(types(out)).toEqual([ [ 2 ], [ 3 ], [ 2 ] ])
+    expect(types(out)).toEqual([[ 2 ], [ 3 ], [ 2 ]])
   })
 
   test('text inputs get their own row', () => {
-    expect(types(render(textInput(), textInput()))).toEqual([ [ 4 ], [ 4 ] ])
+    expect(types(render(textInput(), textInput()))).toEqual([[ 4 ], [ 4 ]])
   })
 
   test('overflow menus are packed into rows like buttons', () => {
     const out = render(btn(), menu(), btn(), btn(), btn(), menu())
-    expect(types(out)).toEqual([ [ 2, 25, 2, 2, 2 ], [ 25 ] ])
+    expect(types(out)).toEqual([[ 2, 25, 2, 2, 2 ], [ 25 ]])
   })
 
   test('buttons already inside a row are not wrapped again', () => {
     const out = render(row(btn(), btn()), btn())
-    expect(types(out)).toEqual([ [ 2, 2 ], [ 2 ] ])
+    expect(types(out)).toEqual([[ 2, 2 ], [ 2 ]])
   })
 
   test('loose buttons inside a container get wrapped too', () => {
     const [ out ] = render(container(text('a'), btn(), btn()))
-    expect(types(out.components)).toEqual([ 10, [ 2, 2 ] ])
+    expect(types(out.components)).toEqual([ 10, [ 2, 2 ]])
   })
 })
 

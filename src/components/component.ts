@@ -214,9 +214,8 @@ export function renderComponentList(
       if (previousTextComponent && (previousTextComponent.content.length + 1 + item.content.length) <= MaxLengthConstants.TEXT_DISPLAY_CONTENT) {
         (previousTextComponent as any).content += '\n' + item.content
         return false
-      } else {
-        previousTextComponent = item
       }
+      previousTextComponent = item
     } else {
       previousTextComponent = null
     }

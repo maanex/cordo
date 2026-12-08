@@ -71,6 +71,37 @@ describe('custom id round trip', () => {
     expect(values).toEqual([ 'v1', 'v2' ])
   })
 
+  test('values containing argument indicators are escaped and restored', () => {
+    const tricky = [ 'a/b', 'a|b', 'a\\b', '/', '|', '\\', '\\/|', 'ends with \\', '' ]
+    const { id, values } = roundTrip([ goto('settings'), ...tricky.map(v => value(v)) ])
+    expect(values).toEqual(tricky)
+    expect(id).toContain('/a\\/b')
+  })
+
+  test('escaped values next to empty values, references and constants', () => {
+    const { values } = roundTrip([ goto('settings'), value(''), value('|x'), value('a-long-registered-constant'), value('|x'), value('') ])
+    expect(values).toEqual([ '', '|x', 'a-long-registered-constant', '|x', '' ])
+  })
+
+  test('route params containing argument indicators are escaped and restored', () => {
+    const { functs } = roundTrip([ goto('items/a|b/edit'), goto('a/x\\y/z') ])
+    expect(functs.map(f => f.path)).toEqual([ 'items/a|b/edit', 'a/x\\y/z' ])
+  })
+
+  test('escaping only costs one character per indicator', () => {
+    const plain = roundTrip([ goto('settings'), value('ab') ]).id
+    const escaped = roundTrip([ goto('settings'), value('a/b') ]).id
+    expect(escaped.length).toBe(plain.length + 2)
+  })
+
+  test('ids without escapes decode as before', () => {
+    // written by hand in the format of earlier versions: constant lookup, plain value, reference
+    const settings = lockfile.routes.find(r => r.path === 'settings/index')!.name
+    const id = `0$###${settings}\\000/v1|11`
+    const parsed = inContext(() => FunctCompiler.parseCustomId(id), { lockfile })
+    expect(parsed.values).toEqual([ 'a-long-registered-constant', 'v1', 'v1' ])
+  })
+
   test('relative paths resolve against the current route', () => {
     expect(roundTrip([ goto('./theme') ], 'settings').functs[0].path).toBe('settings/theme')
     // the current route acts like a folder, so '..' from settings/theme lands in settings

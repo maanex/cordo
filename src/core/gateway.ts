@@ -1,8 +1,9 @@
-import { ComponentType, InteractionResponseType, InteractionType, type APIApplicationCommand, type APIInteraction } from 'discord-api-types/v10'
+import { ApplicationCommandOptionType, ComponentType, InteractionResponseType, InteractionType, type APIApplicationCommand, type APIApplicationCommandInteractionDataOption, type APIInteraction } from 'discord-api-types/v10'
 import { FunctCompiler } from '../functions/compiler'
 import { FunctInternals } from '../functions/funct'
 import { MissingContextError } from '../errors/builtin/missing-context'
 import { LibLogger } from '../lib/logger'
+import { HandleErrors } from '../errors/handle'
 import { InteractionInternals, type CordoInteraction } from './interaction'
 import { CordoMagic } from './magic'
 import type { LockfileInternals } from './files/lockfile'
@@ -37,12 +38,26 @@ export namespace CordoGateway {
     ComponentType.StringSelect
   ]
 
-  export async function triggerInteraction(opts: {
+  type TriggerOpts = {
     interaction: CordoInteraction | APIInteraction,
     httpCallback?: (payload: any) => any
     lockfile: LockfileInternals.ParsedLockfile
     config: ParsedCordoConfig
-  }) {
+  }
+
+  /** never rejects: errors that no error boundary or hook took care of are logged here */
+  export async function triggerInteraction(opts: TriggerOpts) {
+    // this is the last place to catch errors, callers (plugins, djs gateway events)
+    // do not wait for this promise and would otherwise get an unhandled rejection
+    try {
+      await processInteraction(opts)
+    } catch (err) {
+      opts.config.logger.error(`Unhandled error while handling interaction ${opts.interaction?.id}: ${LibLogger.formatError(err)}`)
+    }
+  }
+
+
+  async function processInteraction(opts: TriggerOpts) {
     const rawInteraction = await Hooks.callHook('onRawInteraction', opts.interaction, undefined, opts.config)
     if (!rawInteraction) return
 
@@ -54,13 +69,17 @@ export namespace CordoGateway {
 
     if (opts.httpCallback) internals.httpCallback = opts.httpCallback
 
-    CordoMagic.Internals.runWithCtx(() => handleInteraction(interaction), {
+    await CordoMagic.Internals.runWithCtx(() => handleInteraction(interaction), {
       invoker: interaction,
       lockfile: opts.lockfile,
       config: opts.config,
       cwd: '',
       idCounter: 0
     })
+
+    // routes may render without awaiting it, the interaction is only handled once those responses went out
+    while (internals.pendingResponses.size)
+      await Promise.all(internals.pendingResponses)
   }
 
   function handlePing(_i: CordoInteraction | APIInteraction, httpCallback?: (payload: any) => any) {
@@ -118,8 +137,23 @@ export namespace CordoGateway {
     }
   }
 
-  /** if the payload is null the interaction will be defered if not done already */
-  export async function respondTo(i: CordoInteraction, payload: Record<string, any> | null, opts: { ephemeral?: boolean } = {}) {
+  /**
+   * if the payload is null the interaction will be defered if not done already.
+   * never rejects, as most callers do not wait for the response: errors are logged and resolve to null
+   */
+  export function respondTo(i: CordoInteraction, payload: Record<string, any> | null, opts: { ephemeral?: boolean } = {}): Promise<unknown> {
+    const pending = InteractionInternals.get(i).pendingResponses
+    const response = sendResponse(i, payload, opts)
+      .catch((err) => {
+        LibLogger.error(`Could not respond to interaction ${i.id}: ${LibLogger.formatError(err)}`)
+        return null
+      })
+      .finally(() => pending.delete(response))
+    pending.add(response)
+    return response
+  }
+
+  async function sendResponse(i: CordoInteraction, payload: Record<string, any> | null, opts: { ephemeral?: boolean }) {
     payload = await Hooks.callHook('onBeforeRespond', payload, { interaction: i })
 
     // if not specifically set, check if it's triggered by a command and if so -> is that command private?
@@ -191,24 +225,30 @@ export namespace CordoGateway {
     if (!config)
       throw new MissingContextError('Could not handle interaction, no config found in context.')
     const deferAfter = config.upstream.autoDeferMs
-    if (deferAfter) {
-      setTimeout(() => {
+    const deferTimer = deferAfter
+      ? setTimeout(() => {
         if (!InteractionInternals.get(i).answered)
           respondTo(i, null)
       }, deferAfter)
-    }
+      : null
 
-    if (i.type === InteractionType.ApplicationCommand)
-      return handleCommandInteraction(i)
-    else if (i.type === InteractionType.MessageComponent)
-      return handleComponentInteraction(i)
-    else if (i.type === InteractionType.ModalSubmit)
-      return handleModalInteraction(i)
-    else if (i.type === InteractionType.ApplicationCommandAutocomplete)
-      return handleAutocompleteInteraction(i)
+    try {
+      if (i.type === InteractionType.ApplicationCommand)
+        return await handleCommandInteraction(i)
+      else if (i.type === InteractionType.MessageComponent)
+        return await handleComponentInteraction(i)
+      else if (i.type === InteractionType.ModalSubmit)
+        return await handleModalInteraction(i)
+      else if (i.type === InteractionType.ApplicationCommandAutocomplete)
+        return await handleAutocompleteInteraction(i)
+    } finally {
+      // once handling is done nothing is left to defer for. a route that finished without answering will not answer anymore
+      if (deferTimer)
+        clearTimeout(deferTimer)
+    }
   }
 
-  function handleCommandInteraction(i: CordoInteraction & { type: InteractionType.ApplicationCommand }) {
+  async function handleCommandInteraction(i: CordoInteraction & { type: InteractionType.ApplicationCommand }) {
     const res = RoutingResolve.getRouteForCommandObject(i.data)
     if (!res)
       return
@@ -216,7 +256,33 @@ export namespace CordoGateway {
     if (res.route.routeFilePath && CordoMagic.getLockfile()?.$runtime.registeredCommands.has(res.route.routeFilePath))
       InteractionInternals.get(i).commandEntrypoint = CordoMagic.getLockfile()!.$runtime.registeredCommands.get(res.route.routeFilePath)!
 
-    return RoutingRespond.callRoute(res.route.routeId, res.route.args, i)
+    try {
+      await RoutingRespond.callRoute(res.route.routeId, res.route.args, i)
+    } catch (e) {
+      if (!(e instanceof Error))
+        throw e
+
+      // same handling as a failing goto: pass the error to the error boundaries of the command's route
+      const parsedRoute = RoutingResolve.getRouteFromId(res.route.routeId)
+      if (parsedRoute) {
+        const routeOpts: RoutingRespond.RouteOpts = InteractionInternals.get(i).answered
+          ? {}
+          : { asReply: true, isPrivate: true }
+        const request = RoutingRespond.buildRouteRequest(parsedRoute, res.route.args, i, routeOpts)
+        if (request) {
+          // search from the command's route, a goto in the command may have changed the cwd before the error
+          await HandleErrors.thrownOnRoute(e, request, res.path)
+          return
+        }
+      }
+
+      HandleErrors.handleUnroutableError(e, {
+        funct: 'command',
+        path: res.path,
+        flags: 0,
+        interaction: i
+      })
+    }
   }
 
   async function handleComponentInteraction(i: CordoInteraction & { type: InteractionType.MessageComponent }) {
@@ -243,14 +309,15 @@ export namespace CordoGateway {
   }
 
   async function handleModalInteraction(i: CordoInteraction & { type: InteractionType.ModalSubmit }) {
-    const values = new Map<string, string>()
+    const values = new Map<string, string | number | boolean | string[]>()
     for (const component of i.data.components) {
       const success = await parseAndEvokeModalLeafComponents(component, i, values)
       if (!success)
         return
     }
-    // @ts-expect-error this type doesn't have a values property (yet)
-    i.data.values = values
+    InteractionInternals.get(i).modalValues = values
+    // also on the raw interaction, where earlier versions put them
+    Object.assign(i.data, { values })
 
     const id = i.data.custom_id
     const parsedCustomId = FunctCompiler.parseCustomId(id)
@@ -281,13 +348,11 @@ export namespace CordoGateway {
     if (!commandAutocompletes)
       return
 
-    // @ts-ignore for now
-    const focusedOption = i.data.options?.find(opt => opt.focused)
+    const focusedOption = findFocusedOption(i.data.options)
     if (!focusedOption)
       return
 
     const handler = commandAutocompletes.get(focusedOption.name)
-    // @ts-ignore for now
     const result = await handler?.(focusedOption.value, i)
     return respondTo(i, {
       type: InteractionResponseType.ApplicationCommandAutocompleteResult,
@@ -300,9 +365,24 @@ export namespace CordoGateway {
     })
   }
 
+  /** the option the user is typing in. options of a subcommand are nested inside the subcommand (group) option */
+  function findFocusedOption(options: APIApplicationCommandInteractionDataOption<InteractionType.ApplicationCommandAutocomplete>[] | undefined): { name: string, value: string | number } | null {
+    for (const option of options ?? []) {
+      if (option.type === ApplicationCommandOptionType.Subcommand || option.type === ApplicationCommandOptionType.SubcommandGroup) {
+        const nested = findFocusedOption(option.options)
+        if (nested)
+          return nested
+      } else if ('focused' in option && option.focused) {
+        return { name: option.name, value: option.value }
+      }
+    }
+
+    return null
+  }
+
   //
 
-  async function parseAndEvokeModalLeafComponents(c: any, i: CordoInteraction, collectedFormItems: Map<string, unknown>): Promise<boolean> {
+  async function parseAndEvokeModalLeafComponents(c: any, i: CordoInteraction, collectedFormItems: Map<string, string | number | boolean | string[]>): Promise<boolean> {
     if (c.type === ComponentType.ActionRow) {
       for (const item of c.components) {
         const success = await parseAndEvokeModalLeafComponents(item, i, collectedFormItems)
@@ -342,8 +422,8 @@ export namespace CordoGateway {
 
       if (formRef)
         collectedFormItems.set(formRef, c.value)
-    } else if ('value' in c && typeof c.value === 'number') {
-      // e.g. color pickers. numbers can not hold functs, so they are only collected
+    } else if ('value' in c && (typeof c.value === 'number' || typeof c.value === 'boolean')) {
+      // e.g. color pickers and checkboxes. numbers and booleans can not hold functs, so they are only collected
       if (formRef)
         collectedFormItems.set(formRef, c.value)
     }

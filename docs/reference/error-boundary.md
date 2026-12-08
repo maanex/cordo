@@ -13,7 +13,12 @@ When an error is thrown in a route, Cordo traverses the directory tree upwards t
 3. This repeats until it leaves the `routes` directory, at which point it uses Cordo's built-in fallback error handler.
 
 > [!NOTE]
-> The search starts at the *current working directory* of the executed file. If you use `goto`, the cwd changes to the new route. If you use `run`, the cwd stays the same.
+> The search starts at the folder of the route whose code threw.
+> - **`goto`**: an error in the route a `goto` opened is searched from that route's folder. This holds even if that route ran another `goto` before throwing: a `PaymentError` thrown in `shop/checkout.ts` after `await req.goto('/cart/summary')` still goes to `shop/error.ts`, not `cart/error.ts`.
+> - **`run`**: a `run` doesn't change the current route, so an error in a run route is searched from the route that started the run, with that route's params in `req`.
+
+> [!NOTE]
+> Errors from a `run` without `wait: true` happen in the background, after the interaction may already be answered. Error boundaries still receive them, but `req.render()`, `req.ack()` and `req.prompt()` do nothing for these errors, so a background failure never replaces what the user sees.
 
 ## What it can do
 

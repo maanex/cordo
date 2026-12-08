@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
+
+// read at build time, so the docs always show the version they were built from
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
 
 export default defineConfig({
   title: "Cordo",
@@ -13,7 +17,7 @@ export default defineConfig({
     nav: [
       { text: 'Home', link: '/' },
       { text: 'Guide', link: '/guide/getting-started' },
-      { text: 'Cookbook', link: '/cookbook/' }
+      { text: `v${version}`, link: 'https://www.npmjs.com/package/cordo' }
     ],
 
     sidebar: [
@@ -22,7 +26,8 @@ export default defineConfig({
         items: [
           { text: 'Getting Started', link: '/guide/getting-started' },
           { text: 'Component Concepts', link: '/guide/components' },
-          { text: 'Interactions & State', link: '/guide/interactions-and-state' }
+          { text: 'Interactions & State', link: '/guide/interactions-and-state' },
+          { text: 'File Based Routing', link: '/guide/routing' }
         ]
       },
       {
@@ -47,12 +52,6 @@ export default defineConfig({
         ]
       },
       {
-        text: 'Routing',
-        items: [
-          { text: 'File Based Routing', link: '/guide/routing' }
-        ]
-      },
-      {
         text: 'Cookbook',
         items: [
           { text: 'Reusable Components', link: '/cookbook/reusable-components' },
@@ -63,8 +62,9 @@ export default defineConfig({
       {
         text: 'Advanced',
         items: [
-          { text: 'Lifecycle Hooks', link: '/guide/advanced/hooks' },
-          { text: 'Extending Internals', link: '/guide/advanced/extend-internals' }
+          { text: 'Lifecycle Hooks', link: '/advanced/hooks' },
+          { text: 'Extending Internals', link: '/advanced/extend-internals' },
+          { text: 'Custom IDs', link: '/advanced/custom-ids' }
         ]
       }
     ],

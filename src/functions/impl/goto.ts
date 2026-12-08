@@ -1,11 +1,11 @@
-import type { DynamicTypes } from "cordo"
-import { FunctInternals, type CordoFunct } from "../funct"
-import { CordoMagic } from "../../core/magic"
-import { RoutingResolve } from "../../core/routing/resolve"
-import { RoutingRespond } from "../../core/routing/respond"
-import type { CordoInteraction } from "../../core"
-import { InteractionInternals } from "../../core/interaction"
-import { HandleErrors } from "../../errors/handle"
+import type { DynamicTypes } from 'cordo'
+import { FunctInternals, type CordoFunct } from '../funct'
+import { CordoMagic } from '../../core/magic'
+import { RoutingResolve } from '../../core/routing/resolve'
+import { RoutingRespond } from '../../core/routing/respond'
+import type { CordoInteraction } from '../../core'
+import { InteractionInternals } from '../../core/interaction'
+import { HandleErrors } from '../../errors/handle'
 
 
 export const Flags = {
@@ -50,8 +50,10 @@ export function goto(
 }
 
 export async function evalGoto(path: string, flags: number, i: CordoInteraction): Promise<boolean> {
-  const route = RoutingResolve.getRouteFromPath(path, true)
-  CordoMagic.setCwd(path)
+  const route = RoutingResolve.getRouteFromPath(path)
+  // the cwd is always a full path: a relative one like './edit' would resolve differently once the cwd is set to it
+  const target = RoutingResolve.getAbsolutePathOfRoute(route.routeId, route.args) ?? path
+  CordoMagic.setCwd(target)
 
   const asReply = (flags & Flags.AsReply) !== 0
   const isPrivate = (flags & Flags.Private) !== 0
@@ -70,7 +72,8 @@ export async function evalGoto(path: string, flags: number, i: CordoInteraction)
         : { asReply: true, isPrivate: true }
       const request = RoutingRespond.buildRouteRequest(parsedRoute, route.args, i, opts)
       if (request) {
-        HandleErrors.thrownOnRoute(e, request)
+        // search from the route this goto opened, a nested goto in it may have changed the cwd before the error
+        await HandleErrors.thrownOnRoute(e, request, target)
         return true
       }
     }

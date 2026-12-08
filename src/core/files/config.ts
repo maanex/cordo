@@ -72,7 +72,7 @@ export type CordoConfig = {
     transformUserFacingText: TransformHookFor<string, { component: StringComponentType, position: null | string, interaction?: CordoInteraction }>,
 
     /** capture errors that were produced while calling a funct yet could not be assigned a route and thus not be captured by a route error boundary */
-    captureUnroutableErrors: HookFor<Error, { invoker: { funct: 'goto' | 'run', path: string, flags: number, interaction: CordoInteraction } }>
+    captureUnroutableErrors: HookFor<Error, { invoker: { funct: 'goto' | 'run' | 'command', path: string, flags: number, interaction: CordoInteraction } }>
     /** capture errors that were not caught by any other error boundary */
     captureUnhandledErrors: HookFor<Error, { request: RouteRequest | undefined }>
   }
@@ -90,29 +90,29 @@ export type CordoConfig = {
   /** Cordo prints warnings for certain issues. You can omit specific warnings by adding them to this array. It is **not** recommended to blindly add warnings here without fully being aware what you are doing. */
   omitWarnings: Array<
     /** A component was assigned functs while also having a custom id override. This means the functs won't trigger */
-    'customIdOverride' |
+    | 'customIdOverride'
     /** A custom id had to be generated in headless mode. This means you rendered a component with functs assigned while in headless mode, resulting in the functs to not trigger. */
-    'headlessCustomIdGeneration' |
+    | 'headlessCustomIdGeneration'
     /** A an component attribute required by discord was not provided. Cordo filled in a default text for it to not break the component. */
-    'placeholderTextAppearance' |
+    | 'placeholderTextAppearance'
     /** A text was longer than Discord allows and Cordo cut it off. */
-    'truncatedText' |
+    | 'truncatedText'
     /** A list (options, items, components, ...) was longer than Discord allows and Cordo left out the rest. */
-    'truncatedList' |
+    | 'truncatedList'
     /** A number was outside of the range Discord allows and Cordo moved it into the range. */
-    'clampedValue' |
+    | 'clampedValue'
     /** A url is longer than Discord allows. Cordo keeps it as is, Discord will reject the message. */
-    'longUrl' |
+    | 'longUrl'
     /** A custom_id was too long, empty, or used twice. Cordo cut it off or replaced it with one that does nothing when clicked. */
-    'invalidCustomId' |
+    | 'invalidCustomId'
     /** A color could not be read. Cordo left it out. */
-    'invalidColor' |
+    | 'invalidColor'
     /** Components were combined in a way Discord does not allow, e.g. a section without accessory. Cordo rearranged or replaced them. */
-    'invalidLayout' |
+    | 'invalidLayout'
     /** An attribute was set that the component does not support where it is used, e.g. disabled on a select in a modal. Cordo left it out. */
-    'unsupportedAttribute' |
+    | 'unsupportedAttribute'
     /** A component is invalid and Cordo cannot fix it, e.g. a radio group with fewer than 2 options. Discord will reject it. */
-    'invalidComponent'
+    | 'invalidComponent'
   >
 }
 
@@ -204,7 +204,7 @@ export namespace ConfigInternals {
         // loggers are used as they are, merging would copy their methods off the object they belong to
         logger: content.default.logger ?? defaults.logger
       }
-    } catch (ex) {
+    } catch {
       return createDefaultConfig()
     }
   }

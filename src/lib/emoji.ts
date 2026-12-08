@@ -12,16 +12,14 @@ export namespace LibEmoji {
       if (!input.startsWith('<') || !input.endsWith('>'))
         return { id: null, name: input }
 
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const [ _, name, id ] = input.slice(1, -1).split(':')
       return { id, name }
-    } else {
-      if ('object' in input)
-        input = input.object
-      return {
-        id: input.id ?? null,
-        name: input.name ?? null
-      }
+    }
+    if ('object' in input)
+      input = input.object
+    return {
+      id: input.id ?? null,
+      name: input.name ?? null
     }
   }
 

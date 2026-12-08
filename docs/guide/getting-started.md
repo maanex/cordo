@@ -42,6 +42,9 @@ app.use(useWithExpress(clientPublicKey))
 app.listen(5058, () => console.log('Cordo is running on port 5058'))
 ```
 
+> [!WARNING]
+> Do not register a body parser like `express.json()` in front of Cordo. Discord signs the raw request body, and Cordo needs it unchanged to verify the signature.
+
 ### Using Hono (HTTP)
 
 ```ts
@@ -55,6 +58,9 @@ app.use('/cordo', useWithHono(clientPublicKey))
 
 export default app
 ```
+
+> [!NOTE]
+> Over HTTP, Discord expects an answer within 3 seconds, and the response is sent once your route is done. Return or `render()` your response before the route finishes, `await` any work it depends on, and call `ack()` first if that work takes longer. If a route finishes without answering, Cordo responds with an error right away instead of keeping the request open.
 
 ### Using Discord.js
 

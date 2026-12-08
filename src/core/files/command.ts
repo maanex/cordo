@@ -1,6 +1,7 @@
 import crypto from 'node:crypto'
 import type { Permissions } from 'discord-api-types/globals'
-import { ChannelType, ApplicationCommandOptionType, ApplicationCommandType, type APIApplicationCommandOption } from 'discord-api-types/v10'
+import type { ChannelType } from 'discord-api-types/v10'
+import { ApplicationCommandOptionType, ApplicationCommandType, type APIApplicationCommandOption } from 'discord-api-types/v10'
 import type { LocalizedString } from '../../lib/localization'
 import { CordoGateway } from '../gateway'
 import { RoutingResolve } from '../routing/resolve'
@@ -253,7 +254,6 @@ export namespace CommandInternals {
       if (tree.subcommands.size > 0) {
         for (const [ subName, subTree ] of tree.subcommands.entries())
           apiOptions.push(buildApiOption(subName, subTree))
-
       } else if (tree.command?.options) {
         apiOptions.push(...tree.command.options.map(mapCommandOptionToApiOption))
       }

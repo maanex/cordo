@@ -1,7 +1,7 @@
-import { ApplicationCommandOptionType, ApplicationCommandType, InteractionContextType, InteractionResponseType, InteractionType, MessageFlags, type APIUser } from 'discord-api-types/v10'
+import { ApplicationCommandOptionType, ApplicationCommandType, InteractionContextType, InteractionResponseType, InteractionType, MessageFlags, type APIApplicationCommandInteractionData, type APIUser } from 'discord-api-types/v10'
 import { disableAllComponents } from '../../components'
 import { ComponentType, renderComponent, renderComponentList, type CordoComponent } from '../../components/component'
-import type { RouteInternals, RouteRequest, RouteResponse } from '../files/route'
+import type { RouteInternals, RouteRequest, RouteRequestBase, RouteRequestFromCommand, RouteRequestLocation, RouteRequestSource, RouteResponse } from '../files/route'
 import { InteractionInternals, type CordoInteraction } from '../interaction'
 import { CordoMagic } from '../magic'
 import { CordoGateway } from '../gateway'
@@ -92,49 +92,115 @@ export namespace RoutingRespond {
     return (options as Record<string, any>[]).reduce((out, opt) => ({ [opt.name]: opt.value, ...out }), {})
   }
 
+  /** where the interaction happened. null for contexts cordo does not know */
+  function buildRequestLocation(interaction: CordoInteraction & { type: Exclude<InteractionType, InteractionType.Ping> }): RouteRequestLocation | null {
+    const userData: APIUser | undefined = interaction.member?.user ?? interaction.user
+    if (!userData)
+      return null
+
+    const user = {
+      id: userData.id,
+      locale: interaction.user?.locale ?? interaction.locale,
+      data: userData
+    }
+
+    if (interaction.context === InteractionContextType.Guild) {
+      // discord always sends these two for interactions in a guild
+      if (!interaction.guild_id || !interaction.member)
+        return null
+
+      return {
+        location: 'guild',
+        guild: {
+          id: interaction.guild_id,
+          data: interaction.guild,
+          locale: interaction.guild_locale ?? interaction.guild?.locale ?? interaction.locale
+        },
+        channel: {
+          id: interaction.channel?.id ?? interaction.channel_id!,
+          data: interaction.channel
+        },
+        user: { ...user, member: interaction.member }
+      }
+    }
+
+    const location = (interaction.context === InteractionContextType.BotDM)
+      ? 'direct'
+      : (interaction.context === InteractionContextType.PrivateChannel)
+        ? 'group'
+        : null
+    if (!location)
+      return null
+
+    return {
+      location,
+      guild: null,
+      channel: null,
+      user: { ...user, member: null }
+    }
+  }
+
+  function buildCommandDetails(data: APIApplicationCommandInteractionData): RouteRequestFromCommand['command'] {
+    const base = {
+      name: data.name,
+      id: data.id,
+      options: parseCommandOptions('options' in data ? data.options : undefined)
+    }
+
+    if (data.type === ApplicationCommandType.ChatInput)
+      return { ...base, type: 'chat', target: null }
+    if (data.type === ApplicationCommandType.Message)
+      return { ...base, type: 'message', target: { id: data.target_id, data: data.resolved.messages[data.target_id] } }
+    if (data.type === ApplicationCommandType.User)
+      return { ...base, type: 'user', target: { id: data.target_id, data: data.resolved.users[data.target_id] } }
+    return { ...base, type: 'other', target: null }
+  }
+
+  /** what triggered the interaction. null for interactions routes are not called for */
+  function buildRequestSource(interaction: CordoInteraction): RouteRequestSource | null {
+    if (interaction.type === InteractionType.ApplicationCommand)
+      return { source: 'command', command: buildCommandDetails(interaction.data), selected: null }
+
+    if (interaction.type === InteractionType.ModalSubmit)
+      return { source: 'modal', command: null, selected: InteractionInternals.get(interaction).modalValues ?? new Map() }
+
+    if (interaction.type !== InteractionType.MessageComponent)
+      return null
+
+    const data = interaction.data
+    if (data.component_type === ComponentType.Button)
+      return { source: 'button', command: null, selected: null }
+    if ((data.component_type as number) === ComponentType.MenuActionItem)
+      return { source: 'menu', command: null, selected: null }
+    if (data.component_type === ComponentType.StringSelect)
+      return { source: 'select', command: null, selected: data.values }
+    return null
+  }
+
   export function buildRouteRequest(
     route: RouteInternals.ParsedRoute,
     args: string[],
     interaction: CordoInteraction,
     opts: RouteOpts = {}
   ): RouteRequest | null {
+    if (interaction.type === InteractionType.Ping)
+      return null
+
     const params = route.path
       .split('/')
       .filter(p => /^\[\w+\]$/.test(p))
       .map(p => p.slice(1, -1))
       .reduce((obj, name, idx) => ({ [name]: args[idx], ...obj }), {} as Record<string, string>)
 
-    const location: RouteRequest['location'] | null = (interaction.context === InteractionContextType.Guild)
-      ? 'guild'
-      : (interaction.context === InteractionContextType.BotDM)
-        ? 'direct'
-        : (interaction.context === InteractionContextType.PrivateChannel)
-          ? 'group'
-          : null
-
+    const location = buildRequestLocation(interaction)
     if (!location)
       return null
 
-    const source: RouteRequest['source'] | null = (interaction.type === InteractionType.ApplicationCommand)
-      ? 'command'
-      : (interaction.type === InteractionType.ModalSubmit)
-        ? 'modal'
-        : (interaction.type === InteractionType.MessageComponent)
-          ? (interaction.data.component_type === ComponentType.Button)
-            ? 'button'
-            : ((interaction.data.component_type as number) === ComponentType.MenuActionItem)
-              ? 'menu'
-              : (interaction.data.component_type === ComponentType.StringSelect)
-                ? 'select'
-                : null
-          : null
-
+    const source = buildRequestSource(interaction)
     if (!source)
       return null
 
-    const definiteUser: APIUser = interaction.member?.user ?? interaction.user!
-
-    return {
+    const base: RouteRequestBase = {
       params,
       routePath: route.path.replace(/(\/|^)index$/, '') || '/',
       currentPath: CordoMagic.getCwd().replace(/(\/|^)index$/, '') || '/',
@@ -143,7 +209,7 @@ export namespace RoutingRespond {
 
       installContext: {
         isGuildInstalled: Boolean(interaction.authorizing_integration_owners[0]),
-        isUserInstalled: Boolean(interaction.authorizing_integration_owners[1]),
+        isUserInstalled: Boolean(interaction.authorizing_integration_owners[1])
       },
 
       locals: {
@@ -153,14 +219,14 @@ export namespace RoutingRespond {
         has: (key: string) => key in interaction.locals
       },
 
-      ack: opts.disableRendering ? noOp : () => {
+      ack: opts.disableRendering ? noOp() : () => {
         CordoGateway.respondTo(interaction, null)
       },
-      render: opts.disableRendering ? noOp : (...response) => {
+      render: opts.disableRendering ? noOp() : (...response) => {
         const rendered = renderRouteResponse(response, interaction, opts)
         CordoGateway.respondTo(interaction, rendered)
       },
-      prompt: opts.disableRendering ? noOp : (modal) => {
+      prompt: opts.disableRendering ? noOp() : (modal) => {
         const rendered = renderModal(modal)
         CordoGateway.respondTo(interaction, rendered)
       },
@@ -169,72 +235,10 @@ export namespace RoutingRespond {
         : (...args) => FunctInternals.evalFunct(goto(...args), interaction),
       run: opts.disableRendering
         ? noOp(Promise.resolve(null))
-        : (...args) => FunctInternals.evalFunct(run(...args), interaction),
-
-      // @ts-ignore
-      location,
-      // @ts-ignore
-      guild: (location === 'guild')
-        ? {
-          id: interaction.guild_id,
-          data: interaction.guild,
-          locale: interaction.guild_locale
-        }
-        : null,
-      // @ts-ignore
-      channel: (location === 'guild')
-        ? {
-          id: interaction.channel_id,
-          data: interaction.channel
-        }
-        : null,
-      user: {
-        id: definiteUser.id,
-        locale: interaction.user?.locale ?? (interaction as any).locale,
-        data: definiteUser,
-        // @ts-ignore
-        member: (location === 'guild')
-          ? interaction.member
-          : null
-      },
-
-      // @ts-ignore
-      source,
-      // @ts-ignore
-      command: (source === 'command')
-        ? {
-          // @ts-ignore
-          name: interaction.data.name,
-          // @ts-ignore
-          id: interaction.data.id,
-          // @ts-ignore
-          options: parseCommandOptions(interaction.data.options),
-          // @ts-ignore
-          type: (interaction.data.type === ApplicationCommandType.ChatInput)
-            ? 'chat'
-            // @ts-ignore
-            : (interaction.data.type === ApplicationCommandType.Message)
-              ? 'message'
-              // @ts-ignore
-              : (interaction.data.type === ApplicationCommandType.User)
-                ? 'user'
-                : 'other',
-          // @ts-ignore
-          target: (interaction.data.type === ApplicationCommandType.Message || interaction.data.type === ApplicationCommandType.User)
-            ? {
-              // @ts-ignore
-              id: interaction.data.target_id,
-              // @ts-ignore
-              data: interaction.data.resolved[interaction.data.type === ApplicationCommandType.Message ? 'messages' : 'users'][interaction.data.target_id]
-            }
-            : null
-        }
-        : null,
-      selected: (source === 'select' || source === 'modal')
-        // @ts-ignore
-        ? interaction.data.values
-        : null
+        : (...args) => FunctInternals.evalFunct(run(...args), interaction)
     }
+
+    return { ...base, ...location, ...source }
   }
 
   export async function callRoute(
@@ -253,7 +257,7 @@ export namespace RoutingRespond {
     if (!built || typeof built === 'boolean') return
 
     const rendered = renderRouteResponse(built, i, opts)
-    CordoGateway.respondTo(i, rendered)
+    await CordoGateway.respondTo(i, rendered)
   }
 
 }

@@ -1,4 +1,4 @@
-import type { APIEntitlement, APIInteractionGuildMember, APIMessage, APIPartialChannel, APIPartialGuild, APIUser } from 'discord-api-types/v10'
+import type { APIEntitlement, APIInteraction, APIInteractionGuildMember, APIMessage, APIPartialInteractionGuild, APIUser } from 'discord-api-types/v10'
 import type { CordoInteraction } from '../interaction'
 import type { goto, run } from '../../functions'
 import type { CordoComponent } from '../../components/component'
@@ -14,12 +14,14 @@ type RouteRequestInGuild = {
   location: 'guild'
   guild: {
     id: string
-    data: APIPartialGuild
+    /** the partial guild discord sends with the interaction (id, features and locale). discord may leave it out */
+    data: APIPartialInteractionGuild | undefined
     locale: string
   }
   channel: {
     id: string
-    data: APIPartialChannel
+    /** the partial channel discord sends with the interaction. discord may leave it out */
+    data: APIInteraction['channel']
   }
   user: {
     id: string
@@ -41,7 +43,7 @@ type RouteRequestInDM = {
   }
 }
 
-type RouteRequestFromCommand = {
+export type RouteRequestFromCommand = {
   source: 'command'
   command: {
     name: string
@@ -92,7 +94,8 @@ type RouteRequestFromSelect = {
 type RouteRequestFromModal = {
   source: 'modal'
   command: null
-  selected: Map<string, string | boolean | string[]>
+  /** values of the modal's fields, by the name given to each field */
+  selected: Map<string, string | number | boolean | string[]>
 }
 
 type InstallContext = {
@@ -102,7 +105,13 @@ type InstallContext = {
   isUserInstalled: boolean
 }
 
-export type RouteRequest = {
+/** the part of a route request that depends on where the interaction happened */
+export type RouteRequestLocation = RouteRequestInGuild | RouteRequestInDM
+/** the part of a route request that depends on what triggered the interaction */
+export type RouteRequestSource = RouteRequestFromCommand | RouteRequestFromButton | RouteRequestFromMenu | RouteRequestFromSelect | RouteRequestFromModal
+
+/** the part of a route request that is the same for every interaction */
+export type RouteRequestBase = {
   params: Record<string, string>
   /** route path is the path to this route you are currently in */
   routePath: string
@@ -132,7 +141,9 @@ export type RouteRequest = {
   run: (...params: Parameters<typeof run>) => Promise<boolean | null>
   /** let a different route handle this. Returns whether successful, null if not run */
   goto: (...params: Parameters<typeof goto>) => Promise<boolean | null>
-} & (RouteRequestInGuild | RouteRequestInDM) & (RouteRequestFromCommand | RouteRequestFromButton | RouteRequestFromMenu | RouteRequestFromSelect | RouteRequestFromModal)
+}
+
+export type RouteRequest = RouteRequestBase & RouteRequestLocation & RouteRequestSource
 
 export type AsyncInteractionHandler = (i: RouteRequest) => RouteResponse | Promise<RouteResponse> | void | Promise<void> | boolean | Promise<boolean>
 

@@ -10,6 +10,12 @@ export type CordoInteraction = {
     httpCallback: ((payload: any) => any) | null
     // will be set to the command linked to this interaction if it was triggered by a command, otherwise null
     commandEntrypoint: CordoCommand | null
+    // responses that are still being sent, the interaction is only fully handled once these are done
+    pendingResponses: Set<Promise<unknown>>
+    // values of a submitted modal's fields, by the name given to each field
+    modalValues: Map<string, string | number | boolean | string[]> | null
+    // errors that the error handling already rethrew for this interaction, see HandleErrors
+    escapedErrors: WeakSet<Error>
   }
   locals: Record<string, any>
 } & APIInteraction
@@ -33,7 +39,10 @@ export namespace InteractionInternals {
       [CordoInteractionSymbol]: {
         answered: false,
         httpCallback: null,
-        commandEntrypoint: null
+        commandEntrypoint: null,
+        pendingResponses: new Set(),
+        modalValues: null,
+        escapedErrors: new WeakSet()
       }
     }
   }

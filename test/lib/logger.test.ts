@@ -6,11 +6,13 @@ import { createConfig, inContext } from '../helpers'
 
 /** records calls and, like winston or pino, only works when called with the right `this` */
 class ClassLogger implements CordoLogger {
+
   lines: string[] = []
   debug(message: string) { this.lines.push(`debug ${message}`) }
   info(message: string) { this.lines.push(`info ${message}`) }
   warn(message: string) { this.lines.push(`warn ${message}`) }
   error(message: string) { this.lines.push(`error ${message}`) }
+
 }
 
 describe('LibLogger', () => {

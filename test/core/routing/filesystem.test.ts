@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { RoutingFilesystem } from '../../../src/core/routing/filesystem'
 import { createConfig, createLockfile } from '../../helpers'
 
@@ -23,7 +23,8 @@ beforeAll(async () => {
     'shop/error.ts': boundaryFile,
     'error.ts': boundaryFile,
     'command/help.ts': commandFile(),
-    'command/search.ts': commandFile(", options: [ { name: 'q', description: 'q', type: 'string', choices: () => [] } ]"),
+    'command/search.ts': commandFile(', options: [ { name: \'q\', description: \'q\', type: \'string\', choices: () => [] } ]'),
+    'command/find.ts': commandFile(', options: [ { name: { default: \'term\', de: \'begriff\' }, description: \'d\', type: \'string\', choices: () => [] } ]'),
     'notes.md': '# not a route',
     'helper.ts': 'export const x = 1\n',
   }
@@ -39,9 +40,9 @@ describe('readFsTree', () => {
     const tree = await RoutingFilesystem.readFsTree(root, config)
     const paths = (list: Array<{ path: string[] }>) => list.map(e => e.path.join('/')).sort()
 
-    expect(paths(tree.routes)).toEqual([ 'command/help.ts', 'command/search.ts', 'index.ts', 'shop/[item]/buy.mts', 'shop/index.ts' ])
+    expect(paths(tree.routes)).toEqual([ 'command/find.ts', 'command/help.ts', 'command/search.ts', 'index.ts', 'shop/[item]/buy.mts', 'shop/index.ts' ])
     expect(paths(tree.errorBounds)).toEqual([ 'error.ts', 'shop/error.ts' ])
-    expect(paths(tree.commands)).toEqual([ 'command/help.ts', 'command/search.ts' ])
+    expect(paths(tree.commands)).toEqual([ 'command/find.ts', 'command/help.ts', 'command/search.ts' ])
   })
 
   test('warns about commands outside the command folder', async () => {
@@ -65,10 +66,10 @@ describe('readFsTreeAndSyncLockfile', () => {
     const lockfile = createLockfile()
     const routes = await RoutingFilesystem.readFsTreeAndSyncLockfile(root, lockfile, config)
 
-    expect(routes.map(r => r.path).sort()).toEqual([ 'command/help', 'command/search', 'index', 'shop/[item]/buy', 'shop/index' ])
-    expect(new Set(routes.map(r => r.name)).size).toBe(5)
-    expect(lockfile.routes).toHaveLength(5)
-    expect(lockfile.reg.idCounter).toBe(5)
+    expect(routes.map(r => r.path).sort()).toEqual([ 'command/find', 'command/help', 'command/search', 'index', 'shop/[item]/buy', 'shop/index' ])
+    expect(new Set(routes.map(r => r.name)).size).toBe(6)
+    expect(lockfile.routes).toHaveLength(6)
+    expect(lockfile.reg.idCounter).toBe(6)
     for (const route of routes)
       expect(lockfile.$runtime.routeImpls.get(route.name!)).toBe(route)
   })
@@ -92,10 +93,18 @@ describe('readFsTreeAndSyncLockfile', () => {
     const lockfile = createLockfile()
     await RoutingFilesystem.readFsTreeAndSyncLockfile(root, lockfile, config)
 
-    expect([ ...lockfile.$runtime.registeredCommands.keys() ].sort()).toEqual([ 'command/help.ts', 'command/search.ts' ])
+    expect([ ...lockfile.$runtime.registeredCommands.keys() ].sort()).toEqual([ 'command/find.ts', 'command/help.ts', 'command/search.ts' ])
     const search = lockfile.$runtime.registeredCommands.get('command/search.ts')!
     const help = lockfile.$runtime.registeredCommands.get('command/help.ts')!
     expect([ ...lockfile.$runtime.registeredCommandAutocompletes.get(search)!.keys() ]).toEqual([ 'q' ])
     expect(lockfile.$runtime.registeredCommandAutocompletes.has(help)).toBe(false)
+  })
+
+  test('registers autocomplete handlers of localized options by their default name', async () => {
+    const lockfile = createLockfile()
+    await RoutingFilesystem.readFsTreeAndSyncLockfile(root, lockfile, config)
+
+    const find = lockfile.$runtime.registeredCommands.get('command/find.ts')!
+    expect([ ...lockfile.$runtime.registeredCommandAutocompletes.get(find)!.keys() ]).toEqual([ 'term' ])
   })
 })

@@ -3,7 +3,7 @@ import { button, linkButton, skuButton } from '../../../src/components'
 import { renderComponent } from '../../../src/components/component'
 import { goto } from '../../../src/functions'
 import { FunctCompiler } from '../../../src/functions/compiler'
-import { collectWarnings, createLockfile, inContext, renderWithWarnings } from '../../helpers'
+import { createLockfile, inContext, renderWithWarnings } from '../../helpers'
 
 
 const render = (c: any): any => inContext(() => renderComponent(c, null))!

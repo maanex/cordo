@@ -1,4 +1,5 @@
-import { Client, Events } from 'discord.js'
+import type { Client } from 'discord.js'
+import { Events } from 'discord.js'
 import { Cordo } from '../core'
 import { PluginConfigurationError } from '../errors'
 import { LibLogger } from '../lib/logger'

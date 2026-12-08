@@ -1,11 +1,37 @@
-name: Build and Publish
+name: Check and Publish
 
 on:
   push:
     branches: [ main ]
+  pull_request:
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test
+        run: bun run test
+
   publish:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
@@ -15,24 +41,28 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
-        with:
-          bun-version: latest
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Install Dependencies
-        run: bun install
-
-      - name: Build Project
-        run: bun run build
+      # pushes without a version bump are not released
+      - name: Check if Version is Published
+        id: check-published
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          PUBLISHED=$(npm view "$NAME@$VERSION" version 2>/dev/null || true)
+          if [[ "$PUBLISHED" == "$VERSION" ]]; then
+            echo "Version $VERSION is already published, skipping"
+            echo "published=true" >> $GITHUB_OUTPUT
+          else
+            echo "published=false" >> $GITHUB_OUTPUT
+          fi
 
       - name: Set Release Tag
+        if: steps.check-published.outputs.published == 'false'
         id: check-tag
         run: |
           VERSION=$(node -p "require('./package.json').version")
@@ -43,4 +73,5 @@ jobs:
           fi
 
       - name: Publish to npm
+        if: steps.check-published.outputs.published == 'false'
         run: npm publish --provenance --access public --tag ${{ steps.check-tag.outputs.npm_tag }}

@@ -1,5 +1,5 @@
-import { createModifier } from "../modifier"
-import { LibLogger } from "../../lib/logger"
+import { createModifier } from '../modifier'
+import { LibLogger } from '../../lib/logger'
 
 
 export function debugPrint() {

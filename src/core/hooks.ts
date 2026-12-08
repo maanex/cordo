@@ -33,15 +33,15 @@ export namespace Hooks {
       return value as any
 
     if (hookName === 'transformUserFacingText') {
-      // @ts-expect-error
       context = {
         ...(context || {}),
         interaction: CordoMagic.getInvoker()
-      }
+      } as Context
     }
 
-    // @ts-expect-error
-    return hook(value, context)
+    // typescript can not connect the generic hook name to the matching hook signature
+    const typedHook = hook as (value: Value, context: Context | undefined) => ReturnType<NonNullable<CordoConfig['hooks'][Name]>>
+    return typedHook(value, context)
   }
 
   export function isDefined(name: keyof CordoConfig['hooks']) {

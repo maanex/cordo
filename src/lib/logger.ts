@@ -25,4 +25,12 @@ export namespace LibLogger {
   export const warn = (message: string) => get().warn(message)
   export const error = (message: string) => get().error(message)
 
+  /** an error as one string for the log, with its stack if it has one */
+  export function formatError(err: unknown) {
+    if (!(err instanceof Error))
+      return String(err)
+    // the stack already starts with "name: message"
+    return err.stack ?? `${err.name}: ${err.message}`
+  }
+
 }

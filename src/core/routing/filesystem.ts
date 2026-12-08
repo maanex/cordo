@@ -143,16 +143,16 @@ export namespace RoutingFilesystem {
       const filePath = file.path.join('/')
       lockfile.$runtime.registeredCommands.set(filePath, file.command)
 
-      const autocompleteOptions = file.command.options
-        ?.filter(opt => 'choices' in opt && (typeof opt.choices === 'function'))
-      if (autocompleteOptions?.length) {
-        const map = new Map<string, AutocompleteHandler<any>>()
-        for (const option of autocompleteOptions) {
-          // @ts-ignore we know choices are there and are autocomplete!
-          map.set(option.name, option.choices)
-        }
-        lockfile.$runtime.registeredCommandAutocompletes.set(file.command, map)
+      const autocompletes = new Map<string, AutocompleteHandler<string | number>>()
+      for (const option of file.command.options ?? []) {
+        if (!('choices' in option) || typeof option.choices !== 'function')
+          continue
+        // discord sends the option's default name with the interaction, localized names are only for display
+        const name = typeof option.name === 'string' ? option.name : option.name.default
+        autocompletes.set(name, option.choices as AutocompleteHandler<string | number>)
       }
+      if (autocompletes.size)
+        lockfile.$runtime.registeredCommandAutocompletes.set(file.command, autocompletes)
     }
 
     return out

@@ -22,7 +22,7 @@ const lockfile = createLockfile({
   unimplemented: [ 'draft/new' ]
 })
 
-const resolve = (path: string, cwd = '') => inContext(() => RoutingResolve.getRouteFromPath(path, false), { lockfile, cwd })
+const resolve = (path: string, cwd = '') => inContext(() => RoutingResolve.getRouteFromPath(path), { lockfile, cwd })
 const resolvedPath = (path: string, cwd = '') => lockfile.routes.find(r => r.name === resolve(path, cwd).routeId)?.path
 
 
@@ -73,19 +73,30 @@ describe('getRouteFromPath', () => {
   })
 
   test('throws without lockfile', () => {
-    expect(() => inContext(() => RoutingResolve.getRouteFromPath('a', false), { lockfile: null })).toThrow(MissingContextError)
+    expect(() => inContext(() => RoutingResolve.getRouteFromPath('a'), { lockfile: null })).toThrow(MissingContextError)
   })
 
-  test('throws when runtime variables are requested without an interaction', () => {
-    expect(() => inContext(() => RoutingResolve.getRouteFromPath('a', true), { lockfile })).toThrow(MissingContextError)
-  })
-
-  test('substitutes runtime variables from the selected value', () => {
+  test('route params are taken as written, without placeholders', () => {
     const invoker = { data: { values: [ 'first/second' ] } } as any
-    const run = (path: string) => inContext(() => RoutingResolve.getRouteFromPath(path, true), { lockfile, invoker }).args
-    expect(run('items/$@/edit')).toEqual([ 'first/second' ])
-    expect(run('items/$1/edit')).toEqual([ 'second' ])
-    expect(run('items/$5/edit')).toEqual([ '' ])
+    const args = inContext(() => RoutingResolve.getRouteFromPath('items/$@/edit'), { lockfile, invoker }).args
+    expect(args).toEqual([ '$@' ])
+  })
+})
+
+describe('getAbsolutePath', () => {
+  const absolute = (path: string, cwd = '') => inContext(() => RoutingResolve.getAbsolutePath(path), { lockfile, cwd })
+
+  test('fills in route params', () => {
+    expect(absolute('items/7/edit')).toBe('items/7/edit')
+  })
+
+  test('resolves relative paths against the cwd', () => {
+    expect(absolute('./edit', 'items/7')).toBe('items/7/edit')
+    expect(absolute('..', 'items/7/edit')).toBe('items/7/index')
+  })
+
+  test('returns null when no route matches', () => {
+    expect(absolute('does/not/exist')).toBeNull()
   })
 })
 

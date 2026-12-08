@@ -26,7 +26,7 @@ describe('modal()', () => {
 
   test('inputs inside a modal are not wrapped into action rows', () => {
     const out = render(modal(textInput(), selectString().addOption({ label: 'a' })))
-    expect(out.components.map((c: any) => [ c.type, c.component.type ])).toEqual([ [ 18, 4 ], [ 18, 3 ] ])
+    expect(out.components.map((c: any) => [ c.type, c.component.type ])).toEqual([[ 18, 4 ], [ 18, 3 ]])
   })
 
   test('hidden inputs are left out', () => {

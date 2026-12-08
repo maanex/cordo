@@ -50,6 +50,8 @@ const clientPublicKey = 'your discord public key'
 app.use(useWithExpress(clientPublicKey))
 app.listen(5058, () => console.log('Cordo is running on port 5058'))
 ```
+
+Do not register a body parser like `express.json()` in front of cordo: the signature check needs the raw request body.
 </details>
 
 <details>
@@ -292,7 +294,7 @@ Cordo's routing does not allow routes to have `..` for navigating up anywhere be
 
 If an error is thrown cordo will first check the folder of the file for the current route and check for a file called `error.ts` exporting `export default defineCordoErrorBoundary((error, req) => ...)`. If none is found it will go up one folder and repeat until the routes folder is left at which point cordo will use it's built-in error handler.
 
-- The search starts at the folder of the file for the current route. This means if you trigger a different route using `run` the cwd is not changed and the error handler stays the same. If you use `goto` the cwd is changed to the new route and such is the error handler.
+- The search starts at the folder of the route whose code threw. For a route opened with `goto` that's the route itself, even if it ran another `goto` before throwing. A route triggered with `run` does not change the cwd, so its errors are searched from the route that started the run.
 - An error handler can at any point `throw` the error again to escalate it to a higher up error handler.
 - An error handler can handle the interaction just like a normal route handler including: accessing locals and re-routing to non-error routes.
 

@@ -56,18 +56,26 @@ export namespace LockfileInternals {
     return out
   }
 
+  /** splits a `key value` line at the first space only, values (lut constants, file paths) may contain spaces themselves */
+  function splitEntry(line: string): [ string, string ] {
+    const space = line.indexOf(' ')
+    if (space < 0)
+      return [ line, '' ]
+    return [ line.slice(0, space), line.slice(space + 1) ]
+  }
+
   export async function readLockfile(path: string): Promise<ParsedLockfile | null> {
     try {
       const content = await fs.readFile(path, 'ascii')
       const out = createEmptyLockfile(0)
 
       let block = ''
-      for (const line of content.split('\n')) {
+      // \r?\n so a lockfile checked out with windows line endings still parses
+      for (const line of content.split(/\r?\n/)) {
         // Comments
         if (line.startsWith('#')) continue
-        // Empty lines
-        if (line.length === 0) continue
-        if (line.replace(/^\w+/, '').length === 0) continue
+        // Empty or whitespace only lines
+        if (/^\s*$/.test(line)) continue
 
         // Version declaration
         if (line.startsWith('cordo lockfile version ')) {
@@ -86,17 +94,17 @@ export namespace LockfileInternals {
         }
 
         if (block === 'reg') {
-          const [ key, value ] = line.split(' ')
+          const [ key, value ] = splitEntry(line)
           if (key === 'idc')
-            out.reg.idCounter = parseInt(value) ?? 0
+            out.reg.idCounter = parseInt(value) || 0
           else if (key === 'lutc')
-            out.reg.lutCounter = parseInt(value) ?? 0
+            out.reg.lutCounter = parseInt(value) || 0
           else if (key === 'csync')
             out.reg.commandSyncHash = value
         }
 
         if (block === 'routes') {
-          const [ name, path ] = line.split(' ')
+          const [ name, path ] = splitEntry(line)
           out.routes.push({
             name,
             path: path.replace(/\.\w+$/, ''),
@@ -105,13 +113,13 @@ export namespace LockfileInternals {
         }
 
         if (block === 'lut') {
-          const [ id, value ] = line.split(' ')
+          const [ id, value ] = splitEntry(line)
           out.lut[LibIds.parse(id)] = value
         }
       }
 
       return out
-    } catch (ex) {
+    } catch {
       return null
     }
   }
@@ -140,13 +148,13 @@ export namespace LockfileInternals {
     if (typeDest) {
       const routes = data.routes
         .filter(route => route.name && data.$runtime.routeImpls.has(route.name))
-        .map(route => route.path!.replaceAll(/\[.+\]/g, '${string}'))
+        .map(route => route.path!.replaceAll(/\[.+?\]/g, '${string}'))
         .map(route => route.replace(/\/index$/, '') || '/')
 
       const types = [
         'declare module "cordo" {',
         '  export type DynamicTypes = {',
-        `    Route: ${routes.map(route => `\`${route}\``).join(' | ')}`,
+        `    Route: ${routes.length ? routes.map(route => `\`${route}\``).join(' | ') : 'never'}`,
         '  }',
         '}',
         ''

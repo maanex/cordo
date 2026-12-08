@@ -22,6 +22,11 @@ export namespace FunctCompiler {
   const LutArgumentIndicator = '\\'
   /** the following argument has the same value as an earlier argument */
   const ReferenceArgumentIndicator = '|'
+  /**
+   * argument indicators are written as `\/`, `\|` and `\\` inside a plain argument.
+   * lut ids only consist of base64 characters, so a lut indicator followed by an indicator can only be an escape
+   */
+  const EscapedCharacters = [ PlainArgumentIndicator, LutArgumentIndicator, ReferenceArgumentIndicator ]
   /** placeholder route id for when the route could not be resolved */
   export const InvalidRoutePlaceholderId = '#'.repeat(LockfileInternals.Const.idLength)
 
@@ -51,7 +56,7 @@ export namespace FunctCompiler {
 
     // encode cwd
     if (CordoMagic.getCwd()) {
-      const { routeId, args } = RoutingResolve.getRouteFromPath(CordoMagic.getCwd(), false)
+      const { routeId, args } = RoutingResolve.getRouteFromPath(CordoMagic.getCwd())
       command.push(routeId)
       argus.push(...args)
     } else {
@@ -64,7 +69,7 @@ export namespace FunctCompiler {
       const typeId = FunctInternals.Types.indexOf(arg.type)
 
       if (arg.type === 'goto' || arg.type === 'run') {
-        const { routeId, args } = RoutingResolve.getRouteFromPath(arg.path, false)
+        const { routeId, args } = RoutingResolve.getRouteFromPath(arg.path)
         command.push(routeId)
         argus.push(...args)
         flags.push(arg.flags << 2 | typeId)
@@ -98,7 +103,7 @@ export namespace FunctCompiler {
         continue
       }
 
-      argusStr += PlainArgumentIndicator + arg
+      argusStr += PlainArgumentIndicator + escapePlainArgument(arg)
     }
 
     // build final id
@@ -109,6 +114,13 @@ export namespace FunctCompiler {
       LibLimits.warn('invalidCustomId', `A generated custom_id is ${out.length} characters long, Discord allows ${MaxLengthConstants.CUSTOM_ID}. Use shorter route params or values (or register long constants). The component will do nothing when used.`)
       return NoopIndicator + idc
     }
+    return out
+  }
+
+  function escapePlainArgument(arg: string) {
+    let out = ''
+    for (const char of arg)
+      out += EscapedCharacters.includes(char) ? LutArgumentIndicator + char : char
     return out
   }
 
@@ -171,6 +183,10 @@ export namespace FunctCompiler {
         // if i is after header boundary but before the first argument, we're currently parsing the route ids
         routesRaw.push(id.slice(i, i + LockfileInternals.Const.idLength))
         i += LockfileInternals.Const.idLength - 1
+      } else if (id[i] === LutArgumentIndicator && EscapedCharacters.includes(id[i + 1]) && argsRaw.length) {
+        // an escaped indicator, part of the current plain argument
+        argsRaw[argsRaw.length - 1] += id[i + 1]
+        i++
       } else if (id[i] === PlainArgumentIndicator) {
         // we found a plain argument indicator, we'll start a new plain argument
         argsRaw.push(PlainArgumentIndicator)

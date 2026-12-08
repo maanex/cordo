@@ -1,4 +1,4 @@
-import { FunctInternals, type CordoFunct } from "../funct"
+import { FunctInternals, type CordoFunct } from '../funct'
 
 
 /** value will do as you think and just encode a value

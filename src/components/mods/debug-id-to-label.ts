@@ -1,5 +1,5 @@
-import { ComponentType } from "../component"
-import { createModifier } from "../modifier"
+import { ComponentType } from '../component'
+import { createModifier } from '../modifier'
 
 
 function searchForButton(c: any): any {
