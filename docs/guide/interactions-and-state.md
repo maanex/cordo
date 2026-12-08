@@ -6,9 +6,11 @@ Because Cordo is entirely **stateless**, you need a way to pass data between rou
 
 "Functs" are special micro-functions that you attach to interactive components. The two primary functs you'll use are `goto` and `run`.
 
-### `goto(route, params?)`
+### `goto(route, options?)`
 
 `goto` performs a complete route change. It navigates the user to the specified route, changing the current working directory, and expects that new route to `i.render()` a new UI.
+
+`options` takes `asReply` (send a new reply instead of updating the current message), `private` (make the response ephemeral) and `disableComponents` (render the target route with all its components disabled), all `boolean`. Defaults come from [`functDefaultFlags`](/reference/cordo-config.md#functdefaultflags).
 
 ```ts
 import { button } from 'cordo/components'
@@ -42,6 +44,8 @@ i.render(
 )
 ```
 
+`options` takes `wait`, `continueOnError` and `privateErrorMessage` (show a failed run's error as an ephemeral reply), all `boolean`. Defaults come from [`functDefaultFlags`](/reference/cordo-config.md#functdefaultflags).
+
 In this example, Cordo will execute `routes/utils/save-user-to-db.ts`. Once it's done, it will proceed to the next funct in the array (`goto('.')`), which re-renders the current page.
 
 Without `wait`, the run happens in the background and the next funct starts right away. If a background run throws, the error still goes to your [error boundaries](/reference/error-boundary.md), but they cannot render: like the run itself, its errors never change what the user sees. Use them to log or report the error.
@@ -59,7 +63,8 @@ Locals are a temporary map attached to the *current interaction context*. They l
 **1. The Headless Processing Route (`routes/utils/save-user-to-db.ts`)**
 
 ```ts
-import { defineCordoRoute, CordoError } from 'cordo/core'
+import { defineCordoRoute } from 'cordo/core'
+import { CordoError } from 'cordo/errors'
 
 export default defineCordoRoute(async (i) => {
   try {

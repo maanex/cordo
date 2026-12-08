@@ -23,48 +23,48 @@ export default defineCordoRoute((i) => {
 })
 ```
 
-## The "Functional Mutation" Pattern
+## Modal → Mutation → Refresh
 
-When a user submits data (e.g., toggling a setting via a button), you shouldn't mutate state directly in the UI rendering file. Instead, use a headless route via `run()`.
-
-```ts
-// src/routes/settings/toggle-notifications.ts
-// HEADLESS ROUTE: No i.render() is called here.
-import { defineCordoRoute } from 'cordo/core'
-
-export default defineCordoRoute(async (i) => {
-  const currentStatus = await db.getNotificationStatus(i.user.id)
-  await db.setNotificationStatus(i.user.id, !currentStatus)
-  
-  // Pass a success message back to the UI
-  i.locals.set('toast', 'Notifications updated!')
-})
-```
+For actions that need user input before mutating state (see [Interactions & State](/guide/interactions-and-state.md) for the basic button `run` + `goto('.')` flow), open a modal from your UI route and chain `run()` + `goto()` on `.onSubmit()`:
 
 ```ts
-// src/routes/settings/index.ts
-// UI ROUTE
+// src/routes/profile/edit-bio.ts (opens the modal)
 import { defineCordoRoute } from 'cordo/core'
-import { button, text } from 'cordo/components'
-import { run, goto } from 'cordo/functions'
+import { modal, textInput } from 'cordo/components'
+import { goto, run } from 'cordo/functions'
 
 export default defineCordoRoute((i) => {
-  i.render(
-    text(i.locals.get('toast')).visible(i.locals.has('toast')),
-
-    button()
-      .label('Toggle Notifications')
-      .onClick(
-        // 1. Run the headless mutation
-        run('settings/toggle-notifications', { wait: true }),
-        // 2. Re-render this page so the user sees the updated state
+  i.prompt(
+    modal(
+      textInput()
+        .as('bio')
+        .withLabel('Your bio')
+        .size('multi')
+        .required()
+    )
+      .title('Edit Profile')
+      .onSubmit(
+        run('./save-bio', { wait: true }),
         goto('.')
       )
   )
 })
 ```
 
-This pattern keeps your UI files clean and your mutation logic highly testable.
+```ts
+// src/routes/profile/save-bio.ts (headless mutation)
+import { assertCordoRequest, defineCordoRoute } from 'cordo/core'
+
+export default defineCordoRoute(async (i) => {
+  assertCordoRequest(i, { location: 'guild', source: 'modal' })
+  const bio = String(i.selected.get('bio') ?? '')
+
+  await db.setBio(i.user.id, bio)
+  i.locals.set('toast', 'Bio updated!')
+})
+```
+
+Because `onSubmit` runs `./save-bio` and then `goto('.')`, the profile page re-renders with the updated bio and can read `i.locals.get('toast')` to show a confirmation banner.
 
 ## The Global Error Boundary & Analytics
 
@@ -79,7 +79,7 @@ import { myAnalyticsTracker } from '../lib/analytics'
 export default defineCordoErrorBoundary((error, req) => {
   // 1. Log the error to your analytics provider
   myAnalyticsTracker.captureException(error, {
-    route: req.location,
+    route: req.routePath,
     user: req.user?.id
   })
   
@@ -93,45 +93,3 @@ export default defineCordoErrorBoundary((error, req) => {
   )
 })
 ```
-
-## Dynamic Command Autocomplete
-
-When creating slash commands that query databases, external APIs, or guild-specific data, pass an autocomplete handler to `choices` to provide instant, filtered suggestions as the user types.
-
-```ts
-// src/routes/command/profile.ts
-import { defineCordoCommand, defineCordoRoute } from 'cordo/core'
-import { text } from 'cordo/components'
-import { searchGuildMembers } from '../../lib/guild'
-
-const route = defineCordoRoute((i) => {
-  const selectedMemberId = i.command.options.member
-  i.render(text(`Displaying profile for <@${selectedMemberId}>`))
-})
-
-export default defineCordoCommand({
-  type: 'chat',
-  name: 'profile',
-  description: 'View user profile in this guild',
-  options: [
-    {
-      type: 'string',
-      name: 'member',
-      description: 'Search member by name',
-      required: true,
-      choices: async (query, i) => {
-        // Query database or cache using the interaction context
-        const members = await searchGuildMembers(i.guildId, query)
-
-        return members.slice(0, 25).map(member => ({
-          name: `${member.displayName} (@${member.username})`,
-          value: member.id
-        }))
-      }
-    }
-  ],
-  route
-})
-```
-
-This pattern encapsulates your search and filtering logic directly within the command definition while retaining access to `i.guildId`, `i.locale`, and the calling `i.user`.

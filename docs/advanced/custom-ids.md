@@ -117,10 +117,16 @@ When an interaction arrives, Cordo:
 
 The result is the current route (which becomes the working directory), the list of functs to run, and the values.
 
+## Overriding a component's id
+
+Buttons, selects, menu items, modals and their inputs have an `.advanced.overrideCustomId(customId: string)` method, which sets the `custom_id` that is sent to Discord as is.
+
+> [!WARNING]
+> An overridden id carries no functs, so `.onClick()` and `.onSubmit()` handlers on the component don't run, and its `.as()` id is ignored. When Discord sends the id back, Cordo reads it like any other id (see below), so unless it happens to follow this format, Cordo only acknowledges the interaction. Use this only if you handle these interactions yourself.
+
 ## Special cases
 
 - **Components without functs** get `!` plus the component id. Cordo ignores them, and acknowledges the interaction so Discord doesn't show an error.
 - **Headless mode** has no routes to point to, so every component gets a random no-op id like `!_headless_3f9a1c02be4d`.
-- **Over 100 characters**: Cordo doesn't cut the id, because a cut id would decode to the wrong route or values. It renders a no-op id instead and logs an `invalidCustomId` warning. Shorter params, fewer values, or registered constants make room.
-- **Overridden ids** (`overrideCustomId`) are used as given, cut at 100 characters, with no functs added. When one comes back it's read like any other id, so unless it happens to follow this format, Cordo only acknowledges the interaction.
+- **Over 100 characters**: Cordo doesn't cut the id, because a cut id would decode to the wrong route or values. It renders a no-op id instead and logs an `invalidCustomId` warning. Shorter params, fewer values, or [registered constants](/reference/cordo.md#cordo-registerconstants-constants) make room.
 - **Select options and modal fields** use the same format. Each option's `value` is an id holding that option's functs plus its value. When a select is used, Cordo decodes the chosen options first, and then the select's own `custom_id`.

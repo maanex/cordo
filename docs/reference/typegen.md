@@ -1,10 +1,9 @@
 # Type Generation (`types/cordo.ts`)
 
-## What it is
+> [!WARNING]
+> Cordo generates this file automatically on every `Cordo.mountCordo()` and overwrites any changes you make. This page only explains what the file is. You never need to touch it yourself.
 
 The Cordo Typegen file is an auto-generated TypeScript declaration file that provides absolute type safety for your routing logic. It defines a union type containing every valid route string in your application.
-
-## How it works
 
 When `Cordo.mountCordo()` is called, Cordo scans your `routes` directory to build its internal routing tree. If you have configured a `paths.types` destination in your `cordo.config.ts`, Cordo will write a TypeScript module declaration file to that location containing all the discovered routes.
 
@@ -12,12 +11,14 @@ When `Cordo.mountCordo()` is called, Cordo scans your `routes` directory to buil
 // cordo.config.ts
 export default defineCordoConfig({
   paths: {
-    types: './src/types/cordo.ts' // Enables type generation
+    root: './src',
+    // Enables type generation. Resolved relative to paths.root: writes to ./src/types/cordo.ts
+    types: './types/cordo.ts'
   }
 })
 ```
 
-## What it can do
+## The generated file
 
 The generated file augments the `cordo` module, specifically targeting the `DynamicTypes` interface.
 

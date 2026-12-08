@@ -1,64 +1,62 @@
 # Lifecycle Hooks
 
-Cordo provides global lifecycle hooks in `cordo.config.ts` that allow you to intercept and modify interactions at various stages of their lifecycle.
+Hooks let you intercept, transform, or short-circuit interactions at different stages. Define them in the `hooks` object of your [`cordo.config.ts`](/reference/cordo-config.md#hooks) (or pass them to `Cordo.mountCordo()`).
 
-## Overview of Hooks
+## Available Hooks
 
-You can define these in the `hooks` object when mounting Cordo:
+Non-transform hooks may be `async` and can return `null` to stop processing at that point. Transform hooks are synchronous and must return the transformed value.
 
-- **`onRawInteraction`**: Called the moment an interaction is received via HTTP, before Cordo does any parsing.
-- **`onBeforeHandle`**: Called after parsing, right before routing begins. Useful for kill-switches or global permissions.
-- **`onBeforeRespond`**: Called right before a JSON payload is returned to the HTTP framework or sent directly to Discord's API.
-- **`onAfterRespond`**: Called with the response (`CordoApiResponse`) of outgoing API calls.
-- **`onNetworkError`**: Called when outgoing API calls fail.
-- **`transformCommandName`**: Intercepts the raw command name (from Discord) and transforms it into a route string.
-- **`transformUserFacingText`**: Intercepts all text rendered in UI components.
-- **`captureUnroutableErrors`**: Captures errors that occurred outside of a valid routing context.
-- **`captureUnhandledErrors`**: Captures errors that bubbled up past the root `routes` folder without hitting an `error.ts` boundary.
+| Hook | Signature | When it runs |
+|---|---|---|
+| `onRawInteraction` | `(interaction: APIInteraction) => Promisable<APIInteraction \| null>` | Immediately when an interaction arrives, before Cordo upgrades or parses it. |
+| `onBeforeHandle` | `(interaction: CordoInteraction) => Promisable<CordoInteraction \| null>` | After parsing, right before routing begins. |
+| `onBeforeRespond` | `(payload: Record<string, any> \| null, ctx: { interaction: CordoInteraction }) => Promisable<Record<string, any> \| null>` | Right before a response payload is returned or sent to Discord. |
+| `onAfterRespond` | `(res: CordoApiResponse) => Promisable<CordoApiResponse \| null>` | After outgoing Discord REST API calls (not called for the initial HTTP response). |
+| `onNetworkError` | `(error: any) => Promisable<any \| null>` | When an outgoing Discord API request fails at the network level. |
+| `transformCommandName` | `(name: string, ctx: { type: 'slash' \| 'message' \| 'user' }) => string` | Maps a Discord command name to a route path under `commandRoutePrefix`. |
+| `transformUserFacingText` | `(text: string, ctx: { component: StringComponentType, position: string \| null, interaction?: CordoInteraction }) => string` | Runs on all user-facing strings rendered by built-in components. |
+| `captureUnroutableErrors` | `(error: Error, ctx: { invoker: { funct: 'goto' \| 'run' \| 'command', path: string, flags: number, interaction: CordoInteraction } }) => Promisable<Error \| null>` | When an error occurs outside a valid route context (e.g., a broken route path) and cannot reach an error boundary. |
+| `captureUnhandledErrors` | `(error: Error, ctx: { request: RouteRequest \| undefined }) => Promisable<Error \| null>` | When an error bubbles past all `error.ts` boundaries without being handled. |
 
-## The `onBeforeHandle` Hook
+## Example: Global Kill-Switch (`onBeforeHandle`)
 
-The `onBeforeHandle` function receives every incoming interaction. 
-
-If this function returns:
-- **`null`**: Cordo will completely abort handling the interaction. This implies you have handled the response yourself (or intentionally ignored it).
-- **`CordoInteraction`**: Cordo will proceed to route the interaction as normal.
-
-### Example: Global Kill-Switches
-
-If you are performing database maintenance, you can intercept the interaction and return a friendly error message instead of letting it fail downstream.
+During database maintenance, you can answer every interaction with a friendly message and return `null` to skip routing:
 
 ```ts
-import { Cordo, type CordoInteraction } from 'cordo/core'
+// cordo.config.ts
+import { Cordo, defineCordoConfig, type CordoInteraction } from 'cordo/core'
 import { container, text, Extend } from 'cordo/components'
-import { InteractionResponseType } from 'discord-api-types/v10'
+import { InteractionResponseType, MessageFlags } from 'discord-api-types/v10'
 
-// A helper to forcefully respond to an interaction and abort Cordo's routing
+// Answers the interaction directly and tells Cordo to stop routing it
 function abortWithMessage(i: CordoInteraction, message: string) {
-  const componentTree = container(text(message))
-  
   Cordo.respondToRawInteraction(i, {
     type: InteractionResponseType.ChannelMessageWithSource,
     data: {
-      flags: 64, // Ephemeral (private message)
+      // Containers need the components v2 flag
+      flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
       components: [
-        // Extend.renderComponent parses the Cordo component tree into Discord's raw JSON format
-        Extend.renderComponent(componentTree, null, [], {})
+        // Compiles the Cordo component tree into Discord's raw JSON
+        Extend.renderComponent(container(text(message)), null)
       ]
     }
   })
-  
-  return null // Tell Cordo to stop routing this interaction
+
+  return null
 }
 
-export function onBeforeHandle(i: CordoInteraction) {
-  const isMaintenanceMode = checkDatabaseMaintenanceFlag()
-  
-  if (isMaintenanceMode) {
-    return abortWithMessage(i, 'The bot is currently undergoing maintenance. Please try again later!')
+export default defineCordoConfig({
+  hooks: {
+    onBeforeHandle(i) {
+      if (checkDatabaseMaintenanceFlag())
+        return abortWithMessage(i, 'The bot is currently undergoing maintenance. Please try again later!')
+
+      return i
+    }
   }
-  
-  // Proceed normally
-  return i
-}
+})
 ```
+
+## Example: Localization (`transformUserFacingText`)
+
+See **[Localization](/cookbook/localization.md)** for a full walkthrough, including passing variables via component attributes.

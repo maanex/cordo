@@ -1,12 +1,10 @@
 # Buttons
 
-Buttons are the primary way users interact with your Cordo application. 
+Buttons are the primary way users interact with your Cordo application.
 
 ## `button()`
 
-Maps to Discord's **Button** (`Type 2`).
-
-The standard clickable button. When clicked, it executes the Funct you assign to its `onClick` handler.
+The standard clickable button. When clicked, it runs the functs you pass to `onClick`.
 
 ```ts
 import { button } from 'cordo/components'
@@ -28,15 +26,15 @@ button()
 **Modifiers**:
 - `.label(text: string)`: The text displayed on the button.
 - `.style(style: 'primary' | 'secondary' | 'success' | 'danger')`: The visual style of the button.
-- `.emoji(emoji: string)`: An emoji to display next to the label.
-- `.disabled(disabled?: boolean)`: Disables the button.
-- `.onClick(funct: CordoFunct)`: The action to perform when clicked.
+- `.emoji(emoji: string | { id?, name? })`: An emoji to display next to the label: a unicode emoji, a custom emoji string like `<:name:id>`, or an emoji object (e.g. a discord.js emoji).
+- `.disabled(disabled?: boolean, opts?: { greyOut?: boolean })`: Disables the button. With `greyOut: true` the style is also switched to `secondary`.
+- `.onClick(...functs: CordoFunct[])`: The actions to perform when clicked, in order. Can be called multiple times, each call adds to the list.
 
-## `linkButton()`
+*Discord component: **Button** (`Type 2`).*
 
-Maps to Discord's **Button** (`Type 2`) with style `Link` (5).
+## `linkButton(url)`
 
-A button that acts as a hyperlink. It does not trigger a Cordo route; it simply opens a URL in the user's browser.
+A button that opens a URL in the user's browser. It does not trigger a Cordo route.
 
 ```ts
 import { linkButton } from 'cordo/components'
@@ -47,17 +45,15 @@ linkButton('https://freestuffbot.xyz')
 ```
 
 **Modifiers**:
-- **URL**: Passed as the first argument: `linkButton(url)`.
 - `.label(text: string)`
-- `.emoji(emoji: string)`
+- `.emoji(emoji: string | { id?, name? })`: Same inputs as `button().emoji()`.
 
-URLs longer than 512 characters are kept as they are but warned about with `longUrl`, as Discord will reject the message.
+*Discord component: **Button** (`Type 2`) with style `Link` (5).*
+*Limits: URLs over 512 characters are kept as they are, with a `longUrl` warning. Discord will reject the message.*
 
-## `skuButton()`
+## `skuButton(skuId)`
 
-Maps to Discord's **Button** (`Type 2`) with style `Premium` (6).
-
-A specialized button used for Discord's Premium App Subscriptions (monetization). When clicked, it opens Discord's native purchase flow for the specified SKU.
+A button for Discord's Premium App Subscriptions (monetization). When clicked, it opens Discord's purchase flow for the SKU. Discord renders it itself, so it has no label, style or emoji.
 
 ```ts
 import { skuButton } from 'cordo/components'
@@ -65,15 +61,11 @@ import { skuButton } from 'cordo/components'
 skuButton('123456789012345678')
 ```
 
-**Modifiers**:
-- **SKU ID**: Passed as the first argument: `skuButton(skuId)`.
-- *Note: SKU buttons cannot have custom labels, styles, or emojis, as Discord enforces its own native UI for them.*
+*Discord component: **Button** (`Type 2`) with style `Premium` (6).*
 
 ## `overflowMenu()`
 
-Maps to Discord's **Overflow Menu** (`Type 25`).
-
-A "..." button that, when clicked, opens a menu of grouped entries. It can be used wherever a button can: inside rows (Cordo wraps it into a row automatically, like a button) or as a section accessory.
+A "..." button that opens a menu of grouped entries. It can be used wherever a button can: inside rows (Cordo wraps it into a row automatically, like a button) or as a section accessory.
 
 ```ts
 import { overflowMenu, menuItem, menuLink, section, text } from 'cordo/components'
@@ -92,13 +84,12 @@ section(text('**My Item**'))
 ```
 
 **Modifiers**:
-- `.group(label?: string, ...items)`: Adds a group of `menuItem()` / `menuLink()` entries. The label is optional: `.group(...items)` works too. Empty groups are left out, and a menu with no entries is not rendered.
+- `.group(label?: string, ...items)`: Adds a group of `menuItem()` / `menuLink()` entries. The label is optional: `.group(...items)` works too.
 
-*Note: Overflow menus need the components v2 flag, which Cordo always sets. Each menu and each of its entries still count towards Discord's 40 component limit.*
+*Discord component: **Overflow Menu** (`Type 25`).*
+*Limits: Empty groups are left out, and a menu with no entries is not rendered. The menu and each of its entries count towards Discord's 40 component limit.*
 
 ### `menuItem()`
-
-Maps to Discord's **Menu Action Item** (`Type 26`).
 
 An entry in an overflow menu that works like a `button()`. When a user clicks it, the route sees `source: 'menu'`.
 
@@ -106,19 +97,20 @@ An entry in an overflow menu that works like a `button()`. When a user clicks it
 - `.label(text: string)`
 - `.description(text: string)`: Smaller text shown below the label.
 - `.style(style: 'default' | 'danger')`
-- `.emoji(emoji: string)`
+- `.emoji(emoji: string | { id?, name? })`: Same inputs as `button().emoji()`.
 - `.disabled(disabled?: boolean)`
-- `.onClick(funct: CordoFunct)`
+- `.onClick(...functs: CordoFunct[])`
 
-### `menuLink()`
+*Discord component: **Menu Action Item** (`Type 26`).*
 
-Maps to Discord's **Menu Action Item** (`Type 26`) with style `Link` (3).
+### `menuLink(url)`
 
 An entry in an overflow menu that opens a URL.
 
 **Modifiers**:
-- **URL**: Passed as the first argument: `menuLink(url)`.
 - `.label(text: string)`: Defaults to the URL's hostname.
 - `.description(text: string)`
-- `.emoji(emoji: string)`
+- `.emoji(emoji: string | { id?, name? })`: Same inputs as `button().emoji()`.
 - `.disabled(disabled?: boolean)`
+
+*Discord component: **Menu Action Item** (`Type 26`) with style `Link` (3).*

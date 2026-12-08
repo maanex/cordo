@@ -1,14 +1,8 @@
 # Configuration (`cordo.config.ts`)
 
-## What it is
-
 The `cordo.config.ts` file is the central configuration hub for your Cordo application. It defines where your files are located, how Cordo should interact with Discord, and global behavioral overrides for routing and error handling.
 
-## How it works
-
-Cordo searches for this file at the root of your project when you call `await Cordo.mountCordo()`. It uses `defu` to recursively merge your configuration with Cordo's default values. 
-
-If you don't define a value, Cordo will safely fall back to a sensible default.
+Cordo reads this file from the root of your project (or from the `CORDO_CONFIG_PATH` environment variable, if set) when you call `await Cordo.mountCordo()`. Anything you leave out falls back to a default.
 
 > [!TIP]
 > **Dynamic Overloading**
@@ -19,16 +13,17 @@ If you don't define a value, Cordo will safely fall back to a sensible default.
 > })
 > ```
 
-## What it can do
-
-The configuration object has several distinct categories.
+## Options
 
 ### `paths`
-Defines the file structure of your app.
+Defines the file structure of your app. `routes`, `lockfile`, and `types` are all resolved **relative to `paths.root`**.
 - `root`: The base directory Cordo searches within (defaults to `.`).
 - `routes`: The folder where your route handlers live (defaults to `./routes`).
 - `lockfile`: Where the `cordo.lock` file is generated (defaults to `./cordo.lock`).
-- `types`: Where the generated TypeScript routes file is saved (e.g., `./src/types/cordo.ts`).
+- `types`: Where the generated TypeScript routes file is saved (defaults to `null` / disabled, e.g., `./types/cordo.ts` when `root` is `./src`).
+
+### `defaults`
+- `commandRoutePrefix`: The folder inside `routes` where command routes live (defaults to `'command'`).
 
 ### `client`
 Defines your Discord application credentials.
@@ -37,7 +32,7 @@ Defines your Discord application credentials.
 - `token`: Your Discord Bot Token (used to authenticate API calls like syncing commands).
 
 ### `headless`
-Mounting Cordo in headless mode (set to `true`) disables file system operations. It will not read the filesystem for configs, lockfiles, or routes, and will not write to the lockfile or generate types. This is useful if you only want to use Cordo for rendering component UI without full routing capabilities.
+In headless mode (set to `true`), Cordo only renders components. It still reads this config file, but doesn't read your routes or the lockfile, and doesn't write the lockfile or generate types. See [Headless Mode](/advanced/headless-and-integrations.md#headless-mode).
 
 ### `logger`
 Where Cordo writes its logs (warnings, errors, command sync progress). Defaults to `console`.
@@ -75,27 +70,24 @@ Cordo keeps your components within [Discord's limits](https://docs.discord.com/d
 ### `upstream`
 Defines connection settings to Discord's API.
 - `baseUrl`: Defaults to `https://discord.com/api/v10`.
-- `autoDeferMs`: If a route doesn't respond within this timeframe (in milliseconds), Cordo will automatically send a deferral request to Discord to prevent the interaction from timing out. Set to `0` to disable.
+- `autoDeferMs`: If a route doesn't respond within this timeframe in milliseconds (defaults to `50`), Cordo automatically sends a deferral request to Discord to prevent the interaction from timing out. Set to `0` to disable.
 
 ### `functDefaultFlags`
-Sets global default behaviors for Cordo Functs (`run` and `goto`).
-- **`run`**:
-  - `wait`: Should the execution wait for the run to finish?
-  - `continueOnError`: If the run throws an error, should execution proceed?
-  - `privateErrorMessage`: If the run throws an error, should the resulting error message be ephemeral (private)?
-- **`goto`**:
-  - `asReply`: Should the goto render as a reply instead of updating the current message?
-  - `private`: Should the response be ephemeral?
-  - `disableComponents`: Should the old components be disabled while the new route loads?
+Sets global default flags for [`goto`](/guide/interactions-and-state.md#goto-route-options) (`asReply`, `private`, `disableComponents`) and [`run`](/guide/interactions-and-state.md#run-route-options) (`wait`, `continueOnError`, `privateErrorMessage`). All flags default to `false`.
+
+```ts
+export default defineCordoConfig({
+  functDefaultFlags: {
+    run: {
+      // If a run fails, only the user who clicked sees the error,
+      // instead of it replacing the public message
+      privateErrorMessage: true
+    }
+  }
+})
+```
 
 ### `hooks`
-A powerful set of lifecycle interceptors. You can return `null` from any hook to stop the flow of data at that point.
-- `onRawInteraction`: Called the moment an interaction is received, before Cordo parses it.
-- `onBeforeHandle`: Called after parsing, right before routing begins.
-- `onBeforeRespond`: Called right before a JSON payload is returned or sent to Discord.
-- `onAfterRespond`: Called with the response (`CordoApiResponse`) of outgoing API calls.
-- `onNetworkError`: Called when outgoing API calls fail.
-- `transformCommandName`: Intercepts the raw command name (from Discord) and transforms it into a route string.
-- `transformUserFacingText`: Intercepts all text rendered in UI components for centralized localization/translation.
-- `captureUnroutableErrors`: Captures errors that occurred outside of a valid routing context (e.g., in a `run` funct with a broken path).
-- `captureUnhandledErrors`: Captures errors that bubbled up past the root `routes` folder without hitting an `error.ts` boundary.
+Lifecycle interceptors (`onRawInteraction`, `onBeforeHandle`, `onBeforeRespond`, `onAfterRespond`, `onNetworkError`, `transformCommandName`, `transformUserFacingText`, `captureUnroutableErrors`, `captureUnhandledErrors`). Return `null` from non-transform hooks to stop processing at that point.
+
+See **[Lifecycle Hooks](/advanced/hooks.md)** for full signatures, context types, and examples.

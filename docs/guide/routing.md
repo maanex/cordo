@@ -10,8 +10,6 @@ As an entry point, your application will always use `command/...` routes.
 - A slash command with a subcommand `/foo bar` uses the route `command/foo/bar` (`routes/command/foo/bar.ts`).
 - Context commands are converted to lowercase, spaces replaced with `-`, and all other non-word characters removed. For example: `Add user :3` becomes the route `command/add-user-3`.
 
-*(Advanced: You can use the `transformCommandName` hook in your `cordo.config.ts` to implement custom logic for entry point routing.)*
-
 ## Route Parameters
 
 You can capture dynamic data in your routes using parameter brackets `[paramName]`. 
@@ -39,30 +37,10 @@ A single `[parameter]` captures a single string until the end of the route strin
 
 ## Changing Routes
 
-There are two primary ways you will switch routes in Cordo.
+There are two ways to switch routes:
 
-### 1. Route-Level Redirects
-
-You can redirect directly upon calling a route. This is incredibly useful for conditional access (like admin panels) or routing legacy commands to their new homes.
-
-```ts
-import { defineCordoRoute } from 'cordo/core'
-
-export default defineCordoRoute((i) => {
-  // If user is not an admin, boot them to a generic error or home route
-  if (!isAdmin(i.user)) {
-    return i.goto('error/unauthorized')
-  }
-
-  // Admin rendering logic here...
-})
-```
-
-### 2. In Response to User Input
-
-For interactable components (like Buttons or Select Menus), you can define a list of "Functs" (special micro-functions) to execute when the component is clicked. 
-
-Cordo uses `goto` to execute a route change:
+- **From a route**: `return i.goto('error/unauthorized')` hands the interaction to another route, e.g. to [gate a page behind permissions](/cookbook/patterns.md#admin-permission-gates).
+- **From a component**: attach a `goto` funct to a button or select, and Cordo switches routes when it is used:
 
 ```ts
 import { defineCordoRoute } from 'cordo/core'
@@ -79,13 +57,20 @@ export default defineCordoRoute((i) => {
 })
 ```
 
+Functs like `goto` are covered in [Interactions & State](/guide/interactions-and-state.md).
+
 > [!TIP]
 > **Relative Paths:**
-> All routes in Cordo support relative paths! You can use `absolute/routes`, `./relative`, and `../upwards` just like you're used to from a filesystem.
+> All routes in Cordo support relative paths! You can use `absolute/routes`, `./relative`, and `../upwards` just like you're used to from a filesystem. `..` is only allowed at the beginning of a route path, so dynamic segments like `shop/category/${id}` cannot accidentally traverse upwards.
+>
+> Don't start a path with a dynamic value, like `${id}/info`: if `id` starts with `.` or `..`, the path becomes relative.
 
-## Ignored Files
+## Index Routes & File Discovery
 
-Any `.ts` file starting with an underscore (`_`) is ignored by the Cordo router. You can use these files for hosting utilities or shared components directly beside your routes.
+Cordo scans your `routes` directory recursively for `.ts`, `.mts`, `.js`, and `.mjs` files:
+
+- **`index.ts`**: Acts as the default route for its folder (e.g., `routes/settings/index.ts` matches `settings`).
+- **Helper files**: Any file whose default export is not a `defineCordoRoute`, `defineCordoCommand`, or `defineCordoErrorBoundary` is skipped by the router. Note that Cordo still imports every matching file during `mountCordo()` to inspect its default export, so keep helper modules free of unexpected top-level side effects (or store them outside `routes/`).
 
 ## Error Boundaries
 

@@ -53,3 +53,28 @@ export default defineCordoRoute((i) => {
 ```
 
 This keeps your Cordo routes clean, readable, and perfectly separated from the complexities of your i18n implementation.
+
+## Passing Variables
+
+For `text()` components, the hook's `context` also holds the component's [attributes](/guide/components.md#attributes), including the ones set on its parents. Use them to fill in variables:
+
+```ts
+// in a route
+i.render(
+  text('=welcome_back').attributes({ name: i.user.data.username })
+)
+```
+
+```ts
+// in your config
+transformUserFacingText(value, context) {
+  if (!value.startsWith('='))
+    return value
+
+  // everything besides component, position and interaction is an attribute
+  const { component, position, interaction, ...vars } = context as typeof context & Record<string, any>
+  return translateString(value.substring(1), interaction?.locale || 'en-US', vars)
+}
+```
+
+Other components, like buttons and selects, don't pass attributes to the hook. Their text only comes with `component`, `position` and `interaction`. Avoid the attribute names `component`, `position` and `interaction`, as Cordo sets those itself.

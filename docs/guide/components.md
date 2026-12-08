@@ -10,6 +10,7 @@ Cordo components are built using a fluent builder pattern. You initialize a comp
 
 ```ts
 import { button } from 'cordo/components'
+import { goto } from 'cordo/functions'
 
 // A button that is styled red, has a label, and triggers a route when clicked
 button()
@@ -22,7 +23,7 @@ When you pass this into `i.render()`, Cordo automatically translates this chain 
 
 ## Auto-Layout
 
-Discord has strict limits on how components can be arranged (e.g., maximum of 5 Action Rows, maximum of 5 buttons per row). Cordo abstracts this away. You simply pass a flat array of components into `i.render()`, and Cordo's auto-packer automatically bins them into valid Action Rows for you.
+Discord has strict limits on how components can be arranged (e.g., at most 5 buttons per row and 40 components per message). Cordo abstracts this away. You simply pass a flat array of components into `i.render()`, and Cordo's auto-packer automatically bins them into valid Action Rows for you.
 
 If you need explicit control over the layout, Cordo provides structural components like `container`, `row`, and `spacer` to force specific groupings or visual breaks.
 
@@ -44,38 +45,26 @@ i.render(
 
 If `.visible(false)` is passed, Cordo skips rendering that component entirely.
 
-## Modals & Prompts
+## Attributes
 
-While most components are rendered directly to the chat using `i.render()`, Cordo also supports popup Modals which are invoked using `i.prompt()`. 
+Every component also has `.attributes(attrs: Record<string, any>)`. Attributes aren't sent to Discord. They are passed down the component tree instead: each component sees its own attributes merged with those of all its parents, its own taking priority.
 
-When working with components that are designed to be placed inside a modal (like text inputs), you must use specific builder methods to define the labels and descriptions that Discord requires for modal fields. 
-
-Rather than using `.label()`, which is typically reserved for standard chat UI components like buttons, modal-compatible components use:
-- `.withLabel(text: string)`
-- `.withDescription(text: string)`
+`text()` passes its attributes on to the [`transformUserFacingText`](/cookbook/localization.md) hook, which makes them a good fit for variables in translations:
 
 ```ts
-import { modal, textInput } from 'cordo/components'
-
-i.prompt(
-  modal(
-    textInput()
-      .as('email')
-      .withLabel('Your Email')
-      .withDescription('We will not share this with anyone.')
-  ).title('Contact Us')
+i.render(
+  container(
+    text('=welcome_back'),
+    text('=unread_messages')
+  ).attributes({ name: i.user.data.username, count: unread })
 )
 ```
 
+Both texts receive `name` and `count`. See [Localization](/cookbook/localization.md#passing-variables) for the hook side.
+
+## Modals & Prompts
+
+Most components are rendered into the chat with `i.render()`. Popup forms are opened with `i.prompt(modal(...))` instead. Components inside a modal take their label and description through `.withLabel()` and `.withDescription()`. See [Inputs & Modals](/components/inputs-modals.md).
+
 > [!TIP]
 > See the **Components** sidebar section for detailed reference pages on Buttons, Selects, Inputs, and Structural components!
-
-## Advanced
-
-In some very specific use cases, you might want to bypass Cordo's internal state management. Interactive components (like buttons, selects, and text inputs) provide an `.advanced` namespace with methods that let you take raw control over how they are generated.
-
-### `overrideCustomId(customId: string)`
-Normally, Cordo generates a `custom_id` dynamically to embed the `onClick`/`onSubmit` functs or `as()` referencing. If you use `overrideCustomId`, you can explicitly set the `custom_id` that is sent to Discord. 
-
-> [!WARNING]
-> Using `overrideCustomId` will break Cordo's standard event bindings. Any `.onClick()` or `.onSubmit()` handlers attached to the component will not execute, and `.as()` values will be ignored. Additionally interactions you receive in cordo with custom custom_id values will not be parsed properly by cordo and throw an error. Use with cation and only if you know what you are doing.

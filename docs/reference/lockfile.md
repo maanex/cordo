@@ -1,10 +1,9 @@
 # Lockfile (`cordo.lock`)
 
-## What it is
+> [!WARNING]
+> Cordo generates and updates this file automatically. Don't edit it by hand: changing or removing entries breaks the buttons and selects on messages you have already sent. This page only explains what the file is. You never need to touch it yourself, just commit it to version control.
 
-The `cordo.lock` file is an auto-generated state file that manages route minification and string compression. You should never edit this file manually, but you should commit it to version control.
-
-## How it works
+The `cordo.lock` file is an auto-generated state file that manages route minification and string compression.
 
 Discord enforces a strict limit of 100 characters on the `custom_id` field of any interactive component (like a button or select menu). Since Cordo encodes the entire route path, parameters, and attached funct flags into this single string, 100 characters is often not enough for deep application states.
 
@@ -12,9 +11,7 @@ To solve this, Cordo minifies your routing tree. When `Cordo.mountCordo()` runs,
 
 When Cordo renders a button that triggers a route, it sends the 3-character ID to Discord instead of the full path. When Discord sends the interaction back, Cordo uses the lockfile to decompress the ID back into the full route path.
 
-## What it can do
-
-The lockfile stores two primary sections:
+## Sections
 
 ### 1. `[routes]`
 A mapping of 3-character IDs to your route strings.
@@ -25,14 +22,8 @@ A mapping of 3-character IDs to your route strings.
 ```
 
 ### 2. `[lut]` (Look Up Table)
-Cordo allows you to register common string constants (like 'steam', 'playstation', or common database flags). If a string parameter matches an entry in the LUT, Cordo compresses it down to a 3-character ID as well, saving even more space in the `custom_id` limit.
+Stores string constants registered with [`Cordo.registerConstants()`](/reference/cordo.md#cordo-registerconstants-constants) so Cordo can compress frequently repeated route parameters down to a 3-character ID:
 
-You can register these constants in your codebase:
-```ts
-Cordo.registerConstants(['steam', 'epic', 'xbox', 'playstation'])
-```
-
-The resulting lockfile will store them in the LUT section:
 ```ini
 [lut]
 000 steam

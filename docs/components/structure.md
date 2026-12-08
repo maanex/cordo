@@ -1,12 +1,10 @@
 # Structure & Layout
 
-Cordo's structural components map directly to Discord's **Components V2** specification. Rather than just being logical wrappers, these compile down into native Discord JSON layout nodes (like Containers, Sections, and Action Rows).
+Structural components group and arrange other components. Each one compiles to a native Discord layout component.
 
-## `container()`
+## `container(...children)`
 
-Maps to Discord's **Container** (`Type 17`).
-
-Containers are used to group components together visually or apply properties in bulk. In Discord V2, containers natively support styling.
+Groups components into a box, which can have a colored accent bar.
 
 ```ts
 import { container, text, button } from 'cordo/components'
@@ -15,20 +13,21 @@ container(
   text('Admin Danger Zone').size('h2'),
   button().label('Delete User').style('danger')
 )
-  .accentColor('#ff0000') // Native Discord container styling
-  .spoiler() // Hides the entire container behind a spoiler blur
+  .accentColor('#ff0000')
+  .spoiler()
 ```
 
 **Modifiers**:
-- **Components**: Pass child components as arguments `container(...children)`.
-- `.accentColor(color: string | number)`: Applies a colored accent bar to the container. Accepts `'#rrggbb'`, `'#rgb'` (the `#` is optional) or a number from `0x000000` to `0xFFFFFF`. Anything else is left out with an `invalidColor` warning.
-- `.spoiler(val?: boolean)`: Wraps the container in a spoiler warning.
+- `.accentColor(color: string | number | null)`: Applies a colored accent bar to the container. Accepts `'#rrggbb'`, `'#rgb'` (the `#` is optional) or a number from `0x000000` to `0xFFFFFF`. `null` removes it.
+- `.spoiler(val?: boolean)`: Hides the container behind a spoiler blur.
 
-## `section()`
+*Discord component: **Container** (`Type 17`).*
 
-Maps to Discord's **Section** (`Type 9`).
+*Limits: An accent color that can't be read is left out with an `invalidColor` warning.*
 
-Shows up to 3 texts next to an accessory: a button, an overflow menu or an image (`thumbnail`).
+## `section(...texts)`
+
+Shows up to 3 texts next to an accessory: a button, an overflow menu or an [`image()`](/components/typography-media.md#image-url).
 
 ```ts
 import { section, text, button } from 'cordo/components'
@@ -42,11 +41,13 @@ section(
 ```
 
 **Modifiers**:
-- `.decorate(component)`: Sets the accessory. Discord requires one: a section without accessory is rendered as plain text, with an `invalidLayout` warning.
+- `.decorate(component)`: Sets the accessory.
 
-## `collapsible()` & `collapsibleItem()`
+*Discord component: **Section** (`Type 9`).*
 
-Map to Discord's **Collapsible** (`Type 24`) and its items.
+*Limits: Discord requires an accessory. A section without one is rendered as plain text, with an `invalidLayout` warning.*
+
+## `collapsible(...items)` & `collapsibleItem(...children)`
 
 A list of items the user can click to show or hide the components inside them. Each item can hold rows, buttons, selects, texts, sections, galleries and separators. Loose buttons and selects are packed into rows, like in a container.
 
@@ -66,40 +67,55 @@ collapsible(
 ```
 
 **Modifiers** of `collapsibleItem()`:
-- **Components**: Pass the content as arguments: `collapsibleItem(...children)`.
-- `.label(text: string)`: The text to click on. Without one, Cordo uses a placeholder and warns with `placeholderTextAppearance`.
+- `.label(text: string)`: The text to click on.
 - `.description(text: string)`: A smaller text below the label.
 - `.open(val?: boolean)`: Makes the item start out open.
 
-Items without visible components are left out, and a collapsible without any items is not rendered. A `collapsibleItem()` used on its own is wrapped in a collapsible, with an `invalidLayout` warning.
+*Discord component: **Collapsible** (`Type 24`) and its items.*
+
+*Limits: An item without a label gets a placeholder, with a `placeholderTextAppearance` warning. Items without visible components are left out, and a collapsible without any items is not rendered. A `collapsibleItem()` used on its own is wrapped in a collapsible, with an `invalidLayout` warning.*
 
 ## `spacer()` & `divider()`
 
-Map to Discord's **Separator** (`Type 14`).
-
-Native components used to add physical layout space or a visual dividing line between components in the UI flow.
+`spacer()` adds empty space between components, `divider()` a visible dividing line.
 
 ```ts
 import { button, spacer, divider } from 'cordo/components'
 
 i.render(
   button().label('Top Button'),
-  spacer().size(2), // Adds empty vertical space
-  divider(),        // Renders a visual dividing line
+  spacer().size('large'),
+  divider(),
   button().label('Bottom Button')
 )
 ```
 
 **Modifiers**:
-- `.size(size: number)`: Determines the thickness/amount of space added.
+- `.size(size: 'small' | 'large')`: Sets the amount of vertical padding around the separator (Discord's `spacing`: `small` = 1, `large` = 2). Does not change the line's thickness. If omitted, Discord's default (`small`) is used.
 
-## `row()`
+*Discord component: **Separator** (`Type 14`).*
 
-Maps to Discord's **ActionRow** (`Type 1`).
+## `collection(...components)`
 
-While Cordo's auto-packer handles Action Rows for you automatically by binning buttons and selects into rows of 5, you can use `row()` to force specific components into the *same* physical Action Row. 
+Groups components without adding anything to the layout. It returns them as a plain array, so a helper can return several components at once. Structural components like `container()` accept it as a child directly. In `i.render()`, spread it:
 
-A row holds up to 5 buttons (overflow menus count as buttons) or a single select. If you pass more, Cordo splits them into multiple rows in their original order and warns with `invalidLayout`.
+```ts
+import { collection, text, divider } from 'cordo/components'
+
+const header = (title: string) => collection(
+  text(title).size('h2'),
+  divider()
+)
+
+i.render(
+  ...header('Settings'),
+  text('Pick a category below.')
+)
+```
+
+## `row(...components)`
+
+Cordo packs loose buttons and selects into rows for you. Use `row()` to force components into the *same* row.
 
 ```ts
 import { row, button } from 'cordo/components'
@@ -109,3 +125,7 @@ row(
   button().label('Right')
 )
 ```
+
+*Discord component: **ActionRow** (`Type 1`).*
+
+*Limits: A row holds up to 5 buttons (overflow menus count as buttons) or a single select. If you pass more, Cordo splits them into multiple rows in their original order and warns with `invalidLayout`.*

@@ -40,3 +40,5 @@ export default defineCordoRoute((i) => {
   )
 })
 ```
+
+To return several components from one helper, use [`collection()`](/components/structure.md#collection-components). For components that aren't built from the existing ones, see [Custom Components](/advanced/custom-components.md).
