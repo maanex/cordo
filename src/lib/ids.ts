@@ -1,4 +1,4 @@
-import { InvalidIdError } from "../errors"
+import { InvalidIdError } from '../errors'
 
 
 export namespace LibIds {

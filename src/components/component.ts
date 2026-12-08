@@ -1,9 +1,9 @@
-import defu from "defu"
-import { MaxLengthConstants } from "../lib/constants"
-import { row } from "./builtin/row"
-import { readModifier, type CordoModifier } from "./modifier"
-import type { AllowedComponents as ContainerAllowedComponents } from "./builtin/container"
-import type { AllowedComponents as ModalAllowedComponents } from "./builtin/modal"
+import defu from 'defu'
+import { MaxLengthConstants } from '../lib/constants'
+import { row } from './builtin/row'
+import { readModifier, type CordoModifier } from './modifier'
+import type { AllowedComponents as ContainerAllowedComponents } from './builtin/container'
+import type { AllowedComponents as ModalAllowedComponents } from './builtin/modal'
 
 
 const CordoComponentSymbol = Symbol.for('CordoComponent')
@@ -29,10 +29,13 @@ export const ComponentType = {
   RadioGroup: 21,
   CheckboxGroup: 22,
   Checkbox: 23,
+  Collapsible: 24,
   OverflowMenu: 25,
   MenuActionItem: 26,
+  ColorPicker: 28,
 
   Modal: -1, // This is a special type that is not used in the API, but for Cordo's internal use
+  CollapsibleItem: -2, // items of a collapsible are not components in the API, they render without a type
 } as const
 export type StringComponentType = keyof typeof ComponentType
 export type ComponentIdFromName<Name extends StringComponentType> = typeof ComponentType[Name]

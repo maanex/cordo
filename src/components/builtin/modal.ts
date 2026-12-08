@@ -1,18 +1,16 @@
 import { Hooks } from '../../core/hooks'
-import { CordoMagic } from '../../core/magic'
 import type { CordoFunct, CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { ComponentType, createComponent, renderComponent, renderComponentList, type CordoComponent, type CordoComponentPayload, type StringComponentType } from '../component'
 import type { CordoModifier } from '../modifier'
 import { MaxLengthConstants } from '../../lib/constants'
 import { LibLimits } from '../../lib/limits'
-import { LibLogger } from '../../lib/logger'
 
 
-export type AllowedComponents = CordoComponent<'TextDisplay' | 'TextInput' | 'RoleSelect' | 'UserSelect' | 'StringSelect' | 'ChannelSelect' | 'MentionableSelect' | 'Label' | 'FileUpload' | 'RadioGroup' | 'CheckboxGroup' | 'Checkbox'> | CordoModifier
+export type AllowedComponents = CordoComponent<'TextDisplay' | 'TextInput' | 'RoleSelect' | 'UserSelect' | 'StringSelect' | 'ChannelSelect' | 'MentionableSelect' | 'Label' | 'FileUpload' | 'RadioGroup' | 'CheckboxGroup' | 'Checkbox' | 'ColorPicker'> | CordoModifier
 type AllowedComponentArray = Array<AllowedComponents | AllowedComponents[]>
 
-const componentsRequiringLabel: StringComponentType[] = [ 'TextInput', 'RoleSelect', 'UserSelect', 'StringSelect', 'ChannelSelect', 'MentionableSelect', 'FileUpload', 'RadioGroup', 'CheckboxGroup', 'Checkbox' ]
+const componentsRequiringLabel: StringComponentType[] = [ 'TextInput', 'RoleSelect', 'UserSelect', 'StringSelect', 'ChannelSelect', 'MentionableSelect', 'FileUpload', 'RadioGroup', 'CheckboxGroup', 'Checkbox', 'ColorPicker' ]
 function labelize(component: CordoComponent<StringComponentType>, parsed: CordoComponentPayload<StringComponentType>): CordoComponent<StringComponentType> | null {
   if (!parsed.visible)
     return null
@@ -44,8 +42,7 @@ export function modal(...components: AllowedComponentArray) {
 
   function getTitle() {
     if (!titleVal) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        LibLogger.warn('A modal was rendered without a title provided. Cordo will use a placeholder title.')
+      LibLimits.warn('placeholderTextAppearance', 'A modal was rendered without a title provided. Cordo will use a placeholder title.')
       return 'Modal'
     }
 
@@ -59,8 +56,8 @@ export function modal(...components: AllowedComponentArray) {
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with onSubmit handlers */
     overrideCustomId(customId: string) {
-      if (functVal.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are overriding the custom_id of a modal that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+      if (functVal.length > 0)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a modal that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
       overrideCustomIdVal = customId
       return out
     }
@@ -79,8 +76,8 @@ export function modal(...components: AllowedComponentArray) {
       return out
     },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are adding onSubmit handlers to a modal that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are adding onSubmit handlers to a modal that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

@@ -44,6 +44,35 @@ section(
 **Modifiers**:
 - `.decorate(component)`: Sets the accessory. Discord requires one: a section without accessory is rendered as plain text, with an `invalidLayout` warning.
 
+## `collapsible()` & `collapsibleItem()`
+
+Map to Discord's **Collapsible** (`Type 24`) and its items.
+
+A list of items the user can click to show or hide the components inside them. Each item can hold rows, buttons, selects, texts, sections, galleries and separators. Loose buttons and selects are packed into rows, like in a container.
+
+```ts
+import { collapsible, collapsibleItem, text, button } from 'cordo/components'
+
+collapsible(
+  collapsibleItem(text('Some details')).label('Details'),
+  collapsibleItem(
+    text('Danger zone'),
+    button().label('Reset').style('danger')
+  )
+    .label('Settings')
+    .description('Change things')
+    .open()
+)
+```
+
+**Modifiers** of `collapsibleItem()`:
+- **Components**: Pass the content as arguments: `collapsibleItem(...children)`.
+- `.label(text: string)`: The text to click on. Without one, Cordo uses a placeholder and warns with `placeholderTextAppearance`.
+- `.description(text: string)`: A smaller text below the label.
+- `.open(val?: boolean)`: Makes the item start out open.
+
+Items without visible components are left out, and a collapsible without any items is not rendered. A `collapsibleItem()` used on its own is wrapped in a collapsible, with an `invalidLayout` warning.
+
 ## `spacer()` & `divider()`
 
 Map to Discord's **Separator** (`Type 14`).

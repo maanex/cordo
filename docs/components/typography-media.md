@@ -51,6 +51,7 @@ i.render(
 - **URL**: Passed as the first argument: `image(url)`.
 - `.description(text: string)`: Adds alt-text or a description to the image.
 - `.spoiler(val?: boolean)`: Blurs the image behind a spoiler warning.
+- `.size(size)`: How big the image is shown as a thumbnail: `'large'` (85px), `'medium'` (60px), `'small'` (40px), or `'large-responsive'` / `'medium-responsive'`, which shrink one step on small screens. Discord defaults to `'large-responsive'`. Sizes don't apply inside a `gallery()`, there Cordo leaves them out with an `unsupportedAttribute` warning.
 
 *(Note: If an `image()` is placed inside a `gallery()`, it automatically adapts to act as a `MediaGallery` item instead of a standalone thumbnail.)*
 

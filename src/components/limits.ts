@@ -28,6 +28,7 @@ export namespace ComponentLimits {
       ...(c.accessory ? [ c.accessory ] : []),
       ...(c.component ? [ c.component ] : []),
       ...(Array.isArray(c.groups) ? c.groups.flatMap((g: Rendered) => g.components ?? []) : []),
+      ...(c.type === ComponentType.Collapsible && Array.isArray(c.items) ? c.items.flatMap((item: Rendered) => item.components ?? []) : []),
     ]
   }
 
@@ -120,6 +121,14 @@ export namespace ComponentLimits {
           .map((g: Rendered) => ({ ...g, components: prune(g.components ?? [], budget) }))
           .filter((g: Rendered) => g.components.length > 0)
         if (!c.groups.length) {
+          budget.left++
+          continue
+        }
+      } else if (c.type === ComponentType.Collapsible) {
+        c.items = (c.items ?? [])
+          .map((item: Rendered) => ({ ...item, components: prune(item.components ?? [], budget) }))
+          .filter((item: Rendered) => item.components.length > 0)
+        if (!c.items.length) {
           budget.left++
           continue
         }

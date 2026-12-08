@@ -2,10 +2,8 @@ import { ComponentType, createComponent } from '../component'
 import { Hooks } from '../../core/hooks'
 import { value, type CordoFunct, type CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
-import { CordoMagic } from '../../core/magic'
 import { CountConstants } from '../../lib/constants'
 import { LibLimits } from '../../lib/limits'
-import { LibLogger } from '../../lib/logger'
 
 
 type FileType = 'image' | 'video' | 'audio' | `.${string}`
@@ -24,8 +22,7 @@ export function fileUpload() {
 
   function getLabel() {
     if (!labelVal) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        LibLogger.warn('A file upload was rendered without a label provided. Cordo will use a placeholder label.')
+      LibLimits.warn('placeholderTextAppearance', 'A file upload was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Your response'
     }
     return Hooks.callHook(
@@ -48,12 +45,10 @@ export function fileUpload() {
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with onSubmit handlers */
     overrideCustomId(customId: string) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride')) {
-        if (functVal.length > 0)
-          LibLogger.warn('You are overriding the custom_id of a file upload that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
-        if (ref)
-          LibLogger.warn('You are overriding the custom_id of a file upload that has an as() id. Your as() id will be overridden.')
-      }
+      if (functVal.length > 0)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a file upload that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+      if (ref)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a file upload that has an as() id. Your as() id will be overridden.')
       overrideCustomIdVal = customId
       return out
     }
@@ -89,8 +84,8 @@ export function fileUpload() {
     }),
 
     as: (id: string) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are assigning an as() id to a file upload that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are assigning an as() id to a file upload that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },
@@ -113,8 +108,8 @@ export function fileUpload() {
       return out
     },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are adding onSubmit handlers to a file upload that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are adding onSubmit handlers to a file upload that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

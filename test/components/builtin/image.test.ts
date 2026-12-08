@@ -14,6 +14,18 @@ describe('image()', () => {
     expect(inContext(() => renderComponent(img(), null))!.type).toBe(11)
   })
 
+  test('size maps to the thumbnail size', () => {
+    expect(inContext(() => renderComponent(img().size('small'), null))!.size).toBe(4)
+    expect(inContext(() => renderComponent(img().size('large-responsive'), null))!.size).toBe(0)
+    expect(inContext(() => renderComponent(img(), null))!.size).toBeUndefined()
+  })
+
+  test('size is left out in a gallery with a warning', () => {
+    const { result, warnings } = renderWithWarnings(gallery(img().size('medium')))
+    expect(result.items[0].size).toBeUndefined()
+    expect(warnings).toEqual([ 'unsupportedAttribute' ])
+  })
+
   test('descriptions are cut to 1024 characters with a warning', () => {
     const { result, warnings } = renderWithWarnings(img().description('d'.repeat(1100)))
     expect(result.description).toHaveLength(1024)

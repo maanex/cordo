@@ -58,6 +58,28 @@ textInput()
 - `.current(text: string)`: Pre-fills the input with a default value.
 - `.min(num: number)` / `.max(num: number)`: Enforces length constraints (min 0 to 4000, max 1 to 4000). If min ends up higher than max, min is lowered to max with a `clampedValue` warning, no matter which was set first.
 
+## `colorPicker()`
+
+Maps to Discord's **ColorPicker** (`Type 28`).
+
+Lets the user pick a color. It can only be used inside a `modal()`. The submitted value is a number from `0x000000` to `0xFFFFFF`.
+
+```ts
+import { colorPicker } from 'cordo/components'
+
+colorPicker()
+  .as('color')
+  .withLabel('Profile color')
+  .default('#5865f2')
+```
+
+**Modifiers**:
+- `.as(id: string)`: Assigns a data ID to the input.
+- `.withLabel(text: string)`: The title above the picker.
+- `.withDescription(text: string)`: Instructional text below the label.
+- `.required(required?: boolean)`: Forces the user to pick a color.
+- `.default(color: string | number | null)`: The preselected color. Accepts the same values as `container().accentColor()`, anything else is left out with an `invalidColor` warning. `null` removes it.
+
 ## `fileUpload()`
 
 Maps to Discord's **FileUpload** (`Type 19`).

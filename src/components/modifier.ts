@@ -1,7 +1,7 @@
-import type { CordoInteraction } from "../core"
-import type { RouteResponse } from "../core/files/route"
-import type { RoutingRespond } from "../core/routing/respond"
-import type { CordoComponentPayload, renderComponentList, StringComponentType } from "./component"
+import type { CordoInteraction } from '../core'
+import type { RouteResponse } from '../core/files/route'
+import type { RoutingRespond } from '../core/routing/respond'
+import type { CordoComponentPayload, renderComponentList, StringComponentType } from './component'
 
 
 const CordoModifierSymbol = Symbol.for('CordoModifier')

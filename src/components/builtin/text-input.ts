@@ -2,10 +2,8 @@ import { ComponentType, createComponent } from '../component'
 import { Hooks } from '../../core/hooks'
 import { FunctCompiler } from '../../functions/compiler'
 import { value } from '../../functions'
-import { CordoMagic } from '../../core/magic'
 import { MaxLengthConstants } from '../../lib/constants'
 import { LibLimits } from '../../lib/limits'
-import { LibLogger } from '../../lib/logger'
 
 
 export function textInput() {
@@ -32,8 +30,7 @@ export function textInput() {
 
   function getLabel() {
     if (!labelVal) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        LibLogger.warn('A text input was rendered without a label provided. Cordo will use a placeholder label.')
+      LibLimits.warn('placeholderTextAppearance', 'A text input was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Your Response'
     }
     return Hooks.callHook(
@@ -56,8 +53,8 @@ export function textInput() {
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with as() ids */
     overrideCustomId(customId: string) {
-      if (ref && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are overriding the custom_id of a text input that has an as() id. Your as() id will be overridden.')
+      if (ref)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a text input that has an as() id. Your as() id will be overridden.')
       overrideCustomIdVal = customId
       return out
     }
@@ -88,8 +85,8 @@ export function textInput() {
     }),
 
     as: (id: string) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are assigning an as() id to a text input that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are assigning an as() id to a text input that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },

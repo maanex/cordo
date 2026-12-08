@@ -1,13 +1,13 @@
-import { randomBytes } from "node:crypto"
-import { LockfileInternals } from "../core/files/lockfile"
-import { CordoMagic } from "../core/magic"
-import { RoutingResolve } from "../core/routing/resolve"
-import { LibIds } from "../lib/ids"
-import { LibUtils } from "../lib/utils"
-import { LibLimits } from "../lib/limits"
-import { MaxLengthConstants } from "../lib/constants"
-import { LibLogger } from "../lib/logger"
-import { FunctInternals, type CordoFunct } from "./funct"
+import { randomBytes } from 'node:crypto'
+import { LockfileInternals } from '../core/files/lockfile'
+import { CordoMagic } from '../core/magic'
+import { RoutingResolve } from '../core/routing/resolve'
+import { LibIds } from '../lib/ids'
+import { LibUtils } from '../lib/utils'
+import { LibLimits } from '../lib/limits'
+import { MaxLengthConstants } from '../lib/constants'
+import { LibLogger } from '../lib/logger'
+import { FunctInternals, type CordoFunct } from './funct'
 
 
 export namespace FunctCompiler {
@@ -31,8 +31,8 @@ export namespace FunctCompiler {
     const list = (Array.isArray(funct) ? funct : [ funct ]).filter(Boolean) as CordoFunct[]
 
     if (CordoMagic.getConfig()?.headless) {
-      if (list.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('headlessCustomIdGeneration'))
-        LibLogger.warn('You are rendering a component with functs assigned while in headless mode. Your functs will not register.')
+      if (list.length > 0)
+        LibLimits.warn('headlessCustomIdGeneration', 'You are rendering a component with functs assigned while in headless mode. Your functs will not register.')
       return NoopIndicator + '_headless_' + randomBytes(6).toString('hex')
     }
 
@@ -126,13 +126,13 @@ export namespace FunctCompiler {
   }
 
   function parseArg(arg: string, parsedArguments: string[]) {
-    if (arg[0] === PlainArgumentIndicator) 
+    if (arg[0] === PlainArgumentIndicator)
       return arg.slice(1)
 
-    if (arg[0] === LutArgumentIndicator) 
+    if (arg[0] === LutArgumentIndicator)
       return CordoMagic.getLockfile()?.lut[LibIds.parse(arg.slice(1))] ?? ''
 
-    if (arg[0] === ReferenceArgumentIndicator) 
+    if (arg[0] === ReferenceArgumentIndicator)
       return parsedArguments[LibIds.parseSingle(arg[1])] ?? ''
 
     return ''
@@ -201,7 +201,7 @@ export namespace FunctCompiler {
         }
 
         const argRaw = argsRaw.shift()!
-        if (!argRaw) 
+        if (!argRaw)
           return path.join('/')
 
         const parsed = parseArg(argRaw, parsedArguments)

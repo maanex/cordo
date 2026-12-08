@@ -342,6 +342,10 @@ export namespace CordoGateway {
 
       if (formRef)
         collectedFormItems.set(formRef, c.value)
+    } else if ('value' in c && typeof c.value === 'number') {
+      // e.g. color pickers. numbers can not hold functs, so they are only collected
+      if (formRef)
+        collectedFormItems.set(formRef, c.value)
     }
 
     return true

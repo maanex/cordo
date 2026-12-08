@@ -5,7 +5,7 @@ import { LibLogger } from '../lib/logger'
 
 export function useWithDiscordJs(client: Client) {
   if (!client)
-    throw new PluginConfigurationError('You must provide a discord.js client object');
+    throw new PluginConfigurationError('You must provide a discord.js client object')
 
   client.on(Events.Raw, (event) => {
     if (event.t === 'INTERACTION_CREATE')

@@ -5,8 +5,6 @@ import { value, type CordoFunct, type CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { CountConstants, MaxLengthConstants } from '../../lib/constants'
 import { LibLimits } from '../../lib/limits'
-import { CordoMagic } from '../../core/magic'
-import { LibLogger } from '../../lib/logger'
 
 
 type SelectMenuOption<Value extends string = string> = Omit<APISelectMenuOption, 'value'> & ({
@@ -39,8 +37,7 @@ export function selectString<Values extends string = string>() {
 
   function getLabel() {
     if (!labelVal) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        LibLogger.warn('A string select was rendered without a label provided. Cordo will use a placeholder label.')
+      LibLimits.warn('placeholderTextAppearance', 'A string select was rendered without a label provided. Cordo will use a placeholder label.')
       return 'Your Response'
     }
     return Hooks.callHook(
@@ -85,12 +82,10 @@ export function selectString<Values extends string = string>() {
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with onSubmit handlers */
     overrideCustomId(customId: string) {
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride')) {
-        if (functVal.length > 0)
-          LibLogger.warn('You are overriding the custom_id of a string select that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
-        if (ref)
-          LibLogger.warn('You are overriding the custom_id of a string select that has an as() id. Your as() id will be overridden.')
-      }
+      if (functVal.length > 0)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a string select that has onSubmit handlers. This will prevent the onSubmit handlers from working.')
+      if (ref)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a string select that has an as() id. Your as() id will be overridden.')
       overrideCustomIdVal = customId
       return out
     }
@@ -130,8 +125,8 @@ export function selectString<Values extends string = string>() {
     }),
 
     as: (id: string) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are assigning an as() id to a string select that already has an overridden custom_id. Your provided id will be ignored.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are assigning an as() id to a string select that already has an overridden custom_id. Your provided id will be ignored.')
       ref = id
       return out
     },
@@ -159,8 +154,8 @@ export function selectString<Values extends string = string>() {
       return out
     },
     onSubmit: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are adding onSubmit handlers to a string select that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are adding onSubmit handlers to a string select that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },

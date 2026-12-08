@@ -1,6 +1,6 @@
 {
   "name": "cordo",
-  "version": "2.21.0",
+  "version": "2.22.0",
   "description": "A framework for handling complex discord api interactions",
   "exports": {
     ".": "./src/index.ts",
@@ -39,7 +39,7 @@
   "homepage": "https://github.com/maanex/cordo#readme",
   "dependencies": {
     "defu": "^6.1.7",
-    "discord-api-types": "^0.38.57",
+    "discord-api-types": "^0.38.62",
     "discord-interactions": "^4.4.0",
     "type-fest": "^5.10.0"
   },

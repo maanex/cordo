@@ -1,6 +1,6 @@
-import type { CordoInteraction } from "../core"
-import { evalGoto } from "./impl/goto"
-import { evalRun } from "./impl/run"
+import type { CordoInteraction } from '../core'
+import { evalGoto } from './impl/goto'
+import { evalRun } from './impl/run'
 
 
 const CordoFunctSymbol = Symbol.for('CordoFunct')
@@ -45,9 +45,9 @@ export namespace FunctInternals {
   export function evalFunct(funct: CordoFunct, i: CordoInteraction): Promise<boolean> {
     const { type, path, flags } = readFunct(funct)
 
-    if (type === 'goto') 
+    if (type === 'goto')
       return evalGoto(path, flags, i)
-    else if (type === 'run') 
+    else if (type === 'run')
       return evalRun(path, flags, i)
 
     return Promise.resolve(true)

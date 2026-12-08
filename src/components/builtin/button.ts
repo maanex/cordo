@@ -5,9 +5,7 @@ import { Hooks } from '../../core/hooks'
 import type { CordoFunct, CordoFunctRun } from '../../functions'
 import { FunctCompiler } from '../../functions/compiler'
 import { MaxLengthConstants } from '../../lib/constants'
-import { CordoMagic } from '../../core/magic'
 import { LibLimits } from '../../lib/limits'
-import { LibLogger } from '../../lib/logger'
 
 
 export function button() {
@@ -22,8 +20,7 @@ export function button() {
     if (!labelVal) {
       if (emojiVal)
         return ''
-      if (!CordoMagic.getConfig()?.omitWarnings.includes('placeholderTextAppearance'))
-        LibLogger.warn('A button was rendered with neither a label or an emoji provided. Cordo will use a placeholder label.')
+      LibLimits.warn('placeholderTextAppearance', 'A button was rendered with neither a label or an emoji provided. Cordo will use a placeholder label.')
       return 'Click'
     }
 
@@ -37,8 +34,8 @@ export function button() {
   const advanced = {
     /** Will override cordo's custom_id generation. Not compatible with onClick handlers */
     overrideCustomId(customId: string) {
-      if (functVal.length > 0 && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are overriding the custom_id of a button that has onClick handlers. This will prevent the onClick handlers from working.')
+      if (functVal.length > 0)
+        LibLimits.warn('customIdOverride', 'You are overriding the custom_id of a button that has onClick handlers. This will prevent the onClick handlers from working.')
       overrideCustomIdVal = customId
       return out
     }
@@ -82,8 +79,8 @@ export function button() {
       return out
     },
     onClick: (...funct: CordoFunctRun) => {
-      if (overrideCustomIdVal !== undefined && !CordoMagic.getConfig()?.omitWarnings.includes('customIdOverride'))
-        LibLogger.warn('You are adding onClick handlers to a button that already has an overridden custom_id. These handlers will not be called.')
+      if (overrideCustomIdVal !== undefined)
+        LibLimits.warn('customIdOverride', 'You are adding onClick handlers to a button that already has an overridden custom_id. These handlers will not be called.')
       functVal.push(...funct)
       return out
     },
