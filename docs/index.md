@@ -93,9 +93,7 @@ export default defineCordoCommand({
   type: 'chat',
   name: 'items',
   description: 'Browse all items',
-  route: defineCordoRoute((i) => {
-    return i.goto('items/0')
-  })
+  route: defineCordoRoute(i => i.goto('items/0'))
 })
 ```
 
@@ -212,19 +210,17 @@ import { defineCordoRoute } from 'cordo/core'
 import { modal, textInput } from 'cordo/components'
 import { goto } from 'cordo/functions'
 
-export default defineCordoRoute((i) => {
-  i.prompt(
-    modal(
-      textInput()
-        .as('message')
-        .withLabel('Your feedback')
-        .size('multi')
-        .required()
-    )
-      .title('Send feedback')
-      .onSubmit(goto('feedback/thanks'))
+export default defineCordoRoute(i => i.prompt(
+  modal(
+    textInput()
+      .as('message')
+      .withLabel('Your feedback')
+      .size('multi')
+      .required()
   )
-})
+    .title('Send feedback')
+    .onSubmit(goto('feedback/thanks'))
+))
 ```
 
 ```ts
@@ -303,25 +299,14 @@ import { defineCordoRoute } from 'cordo/core'
 import { selectString, text } from 'cordo/components'
 import { goto } from 'cordo/functions'
 
-export default defineCordoRoute((i) => {
-  i.render(
-    text('Settings').size('h2'),
-    selectString()
-      .placeholder('Choose a category')
-      .addOption({
-        label: 'Notifications',
-        onClick: goto('settings/notifications')
-      })
-      .addOption({
-        label: 'Appearance',
-        onClick: goto('settings/appearance')
-      })
-      .addOption({
-        label: 'Privacy',
-        onClick: goto('settings/privacy')
-      })
-  )
-})
+export default defineCordoRoute(i => i.render(
+  text('Settings').size('h2'),
+  selectString()
+    .placeholder('Choose a category')
+    .addOption({ label: 'Notifications', onClick: goto('settings/notifications') })
+    .addOption({ label: 'Appearance', onClick: goto('settings/appearance') })
+    .addOption({ label: 'Privacy', onClick: goto('settings/privacy') })
+))
 ```
 
 </div>

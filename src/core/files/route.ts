@@ -145,7 +145,9 @@ export type RouteRequestBase = {
 
 export type RouteRequest = RouteRequestBase & RouteRequestLocation & RouteRequestSource
 
-export type AsyncInteractionHandler = (i: RouteRequest) => RouteResponse | Promise<RouteResponse> | void | Promise<void> | boolean | Promise<boolean>
+// null and booleans are accepted so a handler can `return i.goto(...)`, the router ignores them
+type RouteHandlerResult = RouteResponse | void | boolean | null
+export type AsyncInteractionHandler = (i: RouteRequest) => RouteHandlerResult | Promise<RouteHandlerResult>
 
 export type CordoRoute = {
   [CordoRouteSymbol]: typeof CordoRouteSymbol
