@@ -53,7 +53,7 @@ describe('40 component limit', () => {
     // 13 sections use 39 slots, the row would fit but its button would not
     const { result } = renderMessage(...sections, btn('last'))
     expect(count(result)).toBe(39)
-    expect(result.every(c => c.type === ComponentType.Section)).toBe(true)
+    expect(result.every(c => c.type === ComponentType.SectionV2)).toBe(true)
   })
 
   test('a section whose accessory was cut becomes plain text', () => {
