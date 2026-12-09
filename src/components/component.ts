@@ -17,7 +17,7 @@ export const ComponentType = {
   RoleSelect: 6,
   MentionableSelect: 7,
   ChannelSelect: 8,
-  Section: 9,
+  SectionV1: 9,
   TextDisplay: 10,
   Thumbnail: 11,
   MediaGallery: 12,
@@ -33,6 +33,7 @@ export const ComponentType = {
   OverflowMenu: 25,
   MenuActionItem: 26,
   ColorPicker: 28,
+  SectionV2: 29,
 
   Modal: -1, // This is a special type that is not used in the API, but for Cordo's internal use
   CollapsibleItem: -2, // items of a collapsible are not components in the API, they render without a type

@@ -27,25 +27,29 @@ container(
 
 ## `section(...texts)`
 
-Shows up to 3 texts next to an accessory: a button, an overflow menu or an [`image()`](/components/typography-media.md#image-url).
+Shows up to 3 texts between two accessories: a leading [`image()`](/components/typography-media.md#image-url) before the text, and a trailing button, overflow menu or image after it. Either accessory can be left out, but at least one is needed.
 
 ```ts
-import { section, text, button } from 'cordo/components'
+import { section, text, button, image } from 'cordo/components'
 
 section(
   text('**My Item**'),
   text('Some details about it')
-).decorate(
-  button().label('Edit')
 )
+  .leading(image('https://example.com/icon.png').size('small'))
+  .trailing(button().label('Edit'))
 ```
 
+Text wraps around the trailing accessory instead of being kept in a column beside it. This does not apply to the leading accessory.
+
 **Modifiers**:
-- `.decorate(component)`: Sets the accessory.
+- `.leading(image)`: Sets the accessory shown before the text. Only images are allowed.
+- `.trailing(component)`: Sets the accessory shown after the text: a button, an overflow menu or an image.
+- `.decorate(component)`: Same as `.trailing()`.
 
-*Discord component: **Section** (`Type 9`).*
+*Discord component: **Section v2** (`Type 29`). Cordo no longer renders the deprecated Section v1 (`Type 9`).*
 
-*Limits: Discord requires an accessory. A section without one is rendered as plain text, with an `invalidLayout` warning.*
+*Limits: Discord requires an accessory. A section without one is rendered as plain text, with an `invalidLayout` warning. If the message runs out of components, the leading accessory is kept before the trailing one.*
 
 ## `collapsible(...items)` & `collapsibleItem(...children)`
 

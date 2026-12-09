@@ -65,7 +65,7 @@ skuButton('123456789012345678')
 
 ## `overflowMenu()`
 
-A "..." button that opens a menu of grouped entries. It can be used wherever a button can: inside rows (Cordo wraps it into a row automatically, like a button) or as a section accessory.
+A "..." button that opens a menu of grouped entries. It can be used wherever a button can: inside rows (Cordo wraps it into a row automatically, like a button) or as a trailing section accessory.
 
 ```ts
 import { overflowMenu, menuItem, menuLink, section, text } from 'cordo/components'

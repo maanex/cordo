@@ -22,11 +22,11 @@ describe('section()', () => {
   })
 
   test('a button accessory is not wrapped into a row', () => {
-    expect(render(section(text('a')).decorate(button().label('b'))).accessory.type).toBe(2)
+    expect(render(section(text('a')).decorate(button().label('b'))).trailing_accessory.type).toBe(2)
   })
 
   test('thumbnail accessory', () => {
-    expect(render(section(text('a')).decorate(image('https://x.y/a.png'))).accessory).toMatchObject({
+    expect(render(section(text('a')).decorate(image('https://x.y/a.png'))).trailing_accessory).toMatchObject({
       type: 11,
       media: { url: 'https://x.y/a.png' }
     })
@@ -34,7 +34,32 @@ describe('section()', () => {
 
   test('overflow menu accessory', () => {
     const out = render(section(text('a')).decorate(overflowMenu().group(menuItem().label('x'))))
-    expect(out.accessory.type).toBe(25)
+    expect(out.trailing_accessory.type).toBe(25)
+  })
+
+  test('renders as section v2', () => {
+    const out = render(section(text('a')).trailing(button().label('b')))
+    expect(out.type).toBe(29)
+    expect(out.leading_accessory).toBeUndefined()
+    expect(out.trailing_accessory.type).toBe(2)
+  })
+
+  test('leading thumbnail accessory', () => {
+    const out = render(section(text('a')).leading(image('https://x.y/a.png').size('small')))
+    expect(out.leading_accessory).toMatchObject({ type: 11, media: { url: 'https://x.y/a.png' }, size: 4 })
+    expect(out.trailing_accessory).toBeUndefined()
+  })
+
+  test('leading and trailing accessory together', () => {
+    const out = render(section(text('a')).leading(image('https://x.y/a.png')).trailing(button().label('b')))
+    expect(out.leading_accessory.type).toBe(11)
+    expect(out.trailing_accessory.type).toBe(2)
+  })
+
+  test('a hidden trailing accessory still renders with the leading one', () => {
+    const out = render(section(text('a')).leading(image('https://x.y/a.png')).trailing(button().visible(false)))
+    expect(out.type).toBe(29)
+    expect(out.trailing_accessory).toBeUndefined()
   })
 
   test('more than 3 texts are cut with a warning', () => {

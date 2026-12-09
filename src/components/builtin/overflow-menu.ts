@@ -10,7 +10,7 @@ type MenuGroup = {
   items: AllowedComponents[]
 }
 
-/** A "..." button that opens a menu of grouped menuItem() and menuLink() entries when clicked. Can be used like a button or as a section accessory */
+/** A "..." button that opens a menu of grouped menuItem() and menuLink() entries when clicked. Can be used like a button or as a trailing section accessory */
 export function overflowMenu() {
   const groups: MenuGroup[] = []
 

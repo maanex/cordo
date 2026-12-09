@@ -16,7 +16,8 @@ function count(list: any[]): number {
     n++
     n += count([
       ...(c.components ?? []),
-      ...(c.accessory ? [ c.accessory ] : []),
+      ...(c.leading_accessory ? [ c.leading_accessory ] : []),
+      ...(c.trailing_accessory ? [ c.trailing_accessory ] : []),
       ...(c.groups ?? []).flatMap((g: any) => g.components),
     ])
   }
@@ -62,6 +63,16 @@ describe('40 component limit', () => {
     expect(result).toHaveLength(14)
     expect(result.at(-1)).toEqual({ type: ComponentType.TextDisplay, content: 's13' })
     expect(count(result)).toBeLessThanOrEqual(40)
+  })
+
+  test('a section keeps its leading accessory when the trailing one does not fit', () => {
+    const fill = Array.from({ length: 12 }, (_, i) => section(text(`s${i}`)).decorate(image(`https://x.y/${i}.png`)))
+    // 12 sections and a text use 37, the last section fits itself, its text and its leading accessory but not its trailing button
+    const last = section(text('last')).leading(image('https://x.y/l.png')).trailing(btn('x'))
+    const { result } = renderMessage(...fill, text('t'.repeat(10)), last)
+    expect(count(result)).toBe(40)
+    expect(result.at(-1)!.leading_accessory.type).toBe(ComponentType.Thumbnail)
+    expect(result.at(-1)!.trailing_accessory).toBeUndefined()
   })
 
   test('overflow menu items count towards the limit and empty groups are removed', () => {
@@ -125,7 +136,7 @@ describe('unique custom ids', () => {
       container(btn('same')),
       section(text('a')).decorate(overflowMenu().group(menuItem().label('x').advanced.overrideCustomId('same')))
     )
-    expect(result[1].accessory.groups[0].components[0].custom_id.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
+    expect(result[1].trailing_accessory.groups[0].components[0].custom_id.startsWith(FunctCompiler.NoopIndicator)).toBe(true)
   })
 
   test('checks modals too (duplicates)', () => {

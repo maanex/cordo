@@ -15,7 +15,7 @@ describe('disableAllComponents()', () => {
 
     expect(out[0].components[0].disabled).toBe(true)
     expect(out[1].components[0].components[0].disabled).toBe(true)
-    expect(out[2].accessory.groups[0].components[0].disabled).toBe(true)
+    expect(out[2].trailing_accessory.groups[0].components[0].disabled).toBe(true)
   })
 
   test('does nothing when passed false', () => {
