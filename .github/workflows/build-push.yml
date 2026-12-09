@@ -3,7 +3,17 @@ name: Check and Publish
 on:
   push:
     branches: [ main ]
+    paths: &code-paths
+      - 'src/**'
+      - 'test/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'bunfig.toml'
+      - 'tsconfig.json'
+      - 'eslint.config.mjs'
+      - '.github/workflows/build-push.yml'
   pull_request:
+    paths: *code-paths
 
 jobs:
   check:
