@@ -8,10 +8,8 @@ export default defineConfig({
   title: "Cordo",
   description: "A framework for handling complex discord api interactions",
   
-  // Base URL is typically the repository name if deploying to GitHub Pages,
-  // but if the user has a custom domain or uses a user/organization site, 
-  // it might just be '/'. For standard project pages, it should be '/cordo/'
-  base: '/cordo/',
+  // served from the custom domain cordo.maanex.me (configured in the GitHub Pages settings)
+  base: '/',
 
   themeConfig: {
     search: {

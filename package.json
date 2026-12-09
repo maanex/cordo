@@ -33,7 +33,7 @@
   "bugs": {
     "url": "https://github.com/maanex/cordo/issues"
   },
-  "homepage": "https://github.com/maanex/cordo#readme",
+  "homepage": "https://cordo.maanex.me",
   "dependencies": {
     "defu": "^6.1.7",
     "discord-api-types": "^0.38.62",

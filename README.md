@@ -70,7 +70,7 @@ export default app
 
 ## Documentation
 
-Read the full documentation at **[maanex.github.io/cordo](https://maanex.github.io/cordo/)** or in the [`docs/`](./docs) directory:
+Read the full documentation at **[cordo.maanex.me](https://cordo.maanex.me/)** or in the [`docs/`](./docs) directory:
 
 - [Getting Started](./docs/guide/getting-started.md)
 - [File Based Routing](./docs/guide/routing.md)
