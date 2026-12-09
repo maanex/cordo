@@ -634,7 +634,7 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--vp-code-block-bg);
 }
 
@@ -678,11 +678,16 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
 
 .vp-doc .compare-col div[class*='language-'] {
   margin: 0;
+  border: none;
   border-radius: 0;
 }
 
 .vp-doc .compare-col div[class*='language-'] + div[class*='language-'] {
   border-top: 1px dashed var(--vp-c-divider);
+}
+
+.vp-doc .compare-head code {
+  font-size: 0.8em;
 }
 
 .vp-doc .compare-col div[class*='language-'] code {
@@ -715,7 +720,7 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
   margin: 0 auto;
   padding: 4px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--vp-c-bg-soft);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }
@@ -723,7 +728,7 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
 .compare-tab {
   padding: 6px 14px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
   color: var(--vp-c-text-2);
@@ -787,7 +792,7 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
   min-width: 0;
   padding: 24px;
   border: 1px solid var(--vp-c-divider);
-  border-radius: 12px;
+  border-radius: 8px;
 }
 
 .vp-doc .start-label {
@@ -806,7 +811,6 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
 
 .vp-doc .start-col div[class*='language-'] {
   margin: 0;
-  border-radius: 8px;
 }
 
 .vp-doc .start-col div[class*='language-'] code {
@@ -839,7 +843,7 @@ Set up Cordo (https://cordo.maanex.me) in this project. Read https://cordo.maane
 .vp-doc a.start-button {
   display: inline-block;
   padding: 0 20px;
-  border-radius: 20px;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
   line-height: 38px;
