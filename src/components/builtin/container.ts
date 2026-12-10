@@ -4,7 +4,7 @@ import { CountConstants } from '../../lib/constants'
 import { LibLimits } from '../../lib/limits'
 
 
-export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'OverflowMenu' | 'TextDisplay' | 'SectionV2' | 'MediaGallery' | 'Seperator' | 'File' | 'StringSelect'> | CordoModifier
+export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'OverflowMenu' | 'TextDisplay' | 'Section' | 'MediaGallery' | 'Seperator' | 'File' | 'StringSelect'> | CordoModifier
 type AllowedComponentArray = Array<AllowedComponents | AllowedComponents[]>
 
 /** reads '#rgb', '#rrggbb' (the # is optional) or a number into a color Discord accepts. Returns undefined and warns otherwise */

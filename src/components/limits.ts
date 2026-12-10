@@ -25,8 +25,7 @@ export namespace ComponentLimits {
   function children(c: Rendered): Rendered[] {
     return [
       ...(Array.isArray(c.components) ? c.components : []),
-      ...(c.leading_accessory ? [ c.leading_accessory ] : []),
-      ...(c.trailing_accessory ? [ c.trailing_accessory ] : []),
+      ...(c.accessory ? [ c.accessory ] : []),
       ...(c.component ? [ c.component ] : []),
       ...(Array.isArray(c.groups) ? c.groups.flatMap((g: Rendered) => g.components ?? []) : []),
       ...(c.type === ComponentType.Collapsible && Array.isArray(c.items) ? c.items.flatMap((item: Rendered) => item.components ?? []) : []),
@@ -89,21 +88,17 @@ export namespace ComponentLimits {
       if (budget.left <= 0)
         continue
 
-      if (c.type === ComponentType.SectionV2) {
+      if (c.type === ComponentType.Section) {
         // the section itself is counted last, so if only its text fits it can still be shown as a plain text
         const before = budget.left
         const texts = prune(c.components ?? [], budget)
         if (!texts.length)
           continue
-        // reserve the section's own slot first, then keep whichever accessories still fit (leading first)
-        if (budget.left > 1) {
+        const [ accessory ] = prune([ c.accessory ], budget)
+        if (accessory && budget.left > 0) {
           budget.left--
-          const [ leading ] = c.leading_accessory ? prune([ c.leading_accessory ], budget) : []
-          const [ trailing ] = c.trailing_accessory ? prune([ c.trailing_accessory ], budget) : []
-          if (leading || trailing) {
-            out.push({ ...c, components: texts, leading_accessory: leading, trailing_accessory: trailing })
-            continue
-          }
+          out.push({ ...c, components: texts, accessory })
+          continue
         }
         budget.left = before - 1
         out.push({

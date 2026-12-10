@@ -146,6 +146,6 @@ describe('attributes', () => {
   test('hirarchy lists the parents, closest first', () => {
     const { comp, seen } = probe()
     render(container(section(comp)))
-    expect(seen[0].hirarchy).toEqual([ 'SectionV2', 'Container' ])
+    expect(seen[0].hirarchy).toEqual([ 'Section', 'Container' ])
   })
 })

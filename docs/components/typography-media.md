@@ -32,7 +32,7 @@ Cordo merges adjacent text components into one to keep the payload small.
 
 ## `image(url)`
 
-Shows an image from a URL as a thumbnail, e.g. as the leading or trailing accessory of a [`section()`](/components/structure.md#section-texts). Inside a [`gallery()`](#gallery-images) it becomes a gallery item instead.
+Shows an image from a URL as a thumbnail, e.g. as the accessory of a [`section()`](/components/structure.md#section-texts). Inside a [`gallery()`](#gallery-images) it becomes a gallery item instead.
 
 ```ts
 import { image } from 'cordo/components'

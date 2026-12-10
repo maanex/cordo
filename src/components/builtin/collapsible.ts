@@ -4,7 +4,7 @@ import { Hooks } from '../../core/hooks'
 import { LibLimits } from '../../lib/limits'
 
 
-export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'OverflowMenu' | 'StringSelect' | 'TextDisplay' | 'SectionV2' | 'MediaGallery' | 'Seperator' | 'File'> | CordoModifier
+export type AllowedComponents = CordoComponent<'ActionRow' | 'Button' | 'OverflowMenu' | 'StringSelect' | 'TextDisplay' | 'Section' | 'MediaGallery' | 'Seperator' | 'File'> | CordoModifier
 type AllowedComponentArray = Array<AllowedComponents | AllowedComponents[]>
 
 type AllowedItems = CordoComponent<'CollapsibleItem'>
